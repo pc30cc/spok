@@ -141,7 +141,7 @@ function yearlySaving(remote: PublicPlan[] | null): string {
   return best > 0 ? `Save up to ${best}%` : "";
 }
 
-/** ?plans= value for each tab and the tab ids used by both templates. */
+/** DOM ids of each tab and its panel, shared by both templates. */
 const TAB_IDS: Record<PricingGroup, { tabId: string; panelId: string }> = {
   human: { tabId: "plans-tab-human", panelId: "plans-panel-human" },
   human_ai: { tabId: "plans-tab-ai", panelId: "plans-panel-ai" },

@@ -67,8 +67,19 @@ describe("plans synced from the app", () => {
         ok: true,
         json: async () => ({
           plans: [
-            { slug: "free", name: "Free", sort_order: 0, is_free: true, limits: { storage_mb: 0, storage_gb: 0 } },
-            { slug: "trial", name: "Trial", sort_order: 1, limits: { storage_mb: 1024, storage_gb: 1 } },
+            {
+              slug: "free",
+              name: "Free",
+              sort_order: 0,
+              is_free: true,
+              limits: { storage_mb: 0, storage_gb: 0 },
+            },
+            {
+              slug: "trial",
+              name: "Trial",
+              sort_order: 1,
+              limits: { storage_mb: 1024, storage_gb: 1 },
+            },
             { slug: "max", name: "Max", sort_order: 2, limits: { storage_mb: -1, storage_gb: -1 } },
           ],
         }),
@@ -77,7 +88,9 @@ describe("plans synced from the app", () => {
     const result = await loadRemotePlans();
     const labels = (result?.plans ?? []).flatMap((p) => p.limits.map((l) => l.label));
     expect(labels.every((label) => !label.includes("گیگابایت"))).toBe(true);
-    expect(result?.plans[1]?.limits).toEqual([{ label: "فضای ذخیره‌سازی (مگابایت)", value: "۱٬۰۲۴" }]);
+    expect(result?.plans[1]?.limits).toEqual([
+      { label: "فضای ذخیره‌سازی (مگابایت)", value: "۱٬۰۲۴" },
+    ]);
     const row = result?.comparison.rows.find((r) => r.label === "فضای ذخیره‌سازی (مگابایت)");
     expect(row?.values).toEqual(["۰", "۱٬۰۲۴", "نامحدود"]);
   });
