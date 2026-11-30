@@ -65,6 +65,11 @@ interface DisplayPlan {
   price: string;
   unit: string;
   cta: string;
+  /**
+   * «تماس با فروش» (پیوند /contact) فقط برای پلنی که در این دوره قیمتی ندارد؛ هرگز بر اساس slug.
+   * پلن قیمت‌دار همیشه دکمه‌ی ثبت‌نام بقیه را دارد.
+   */
+  contactSales?: boolean;
   note?: string | undefined;
   popular?: boolean;
   limits: { label: string; value: string }[];
@@ -102,7 +107,8 @@ function staticPrice(
 
 /**
  * پلن‌های پیش‌فرض سایت (فقط وقتی اپ هیچ پلنی نفرستاده): همان چهار پلن عمومی اپ با همان slug و
- * ترتیب — رایگان، استارتاپ (slug تاریخی pro)، حرفه‌ای، تجاری. بله در این سایت هرگز نمی‌آید.
+ * ترتیب — رایگان (free)، استارتاپ (startup)، حرفه‌ای (pro)، تجاری (business). بله در این سایت
+ * هرگز نمی‌آید.
  */
 function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
   return [
@@ -130,8 +136,7 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
       ],
     },
     {
-      // slug «pro» پلن استارتاپ است (تاریخی)؛ slugها همان slugهای اپ‌اند و تغییر نمی‌کنند
-      slug: "pro",
+      slug: "startup",
       icon: Rocket,
       name: "استارتاپ",
       desc: "برای یک اپراتور و سایت در حال رشد",
@@ -151,7 +156,7 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
       ],
     },
     {
-      slug: "professional",
+      slug: "pro",
       icon: Star,
       name: "حرفه‌ای",
       desc: "برای تیم‌های در حال رشد",
@@ -177,12 +182,12 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
       ],
     },
     {
-      slug: "enterprise",
+      slug: "business",
       icon: Crown,
       name: "تجاری",
       desc: "برای تیم‌های بزرگ‌تر و فروشگاه‌های آنلاین",
       ...staticPrice(5_000_000, period),
-      cta: "تماس با فروش",
+      cta: "شروع رایگان",
       limits: [
         { label: "تعداد اپراتور", value: "نامحدود" },
         { label: "گفتگوی ماهانه", value: "نامحدود" },
@@ -271,6 +276,8 @@ function mapRemotePlans(
     const amount = period === "yearly" ? yearlyTotal : plan.monthly;
     const perMonth = period === "yearly" && amount ? Math.round(amount / 12) : amount;
     const isFree = plan.isFree || perMonth === 0;
+    // بدون قیمت در این دوره: «تماس بگیرید» و «تماس با فروش»؛ هر پلن قیمت‌دار مثل بقیه، با هر slug
+    const contactSales = !isFree && !perMonth;
     return {
       note:
         period === "yearly" && !isFree && yearlyTotal
@@ -283,7 +290,8 @@ function mapRemotePlans(
       desc: withoutBale(english && plan.descriptionEn ? plan.descriptionEn : plan.description),
       price: isFree ? "رایگان" : perMonth ? faNumber.format(perMonth) : "تماس بگیرید",
       unit: isFree || !perMonth ? "" : period === "yearly" ? "تومان / ماه، سالانه" : "تومان / ماه",
-      cta: isFree ? "شروع کنید" : perMonth ? "شروع رایگان" : "تماس با فروش",
+      cta: isFree ? "شروع کنید" : contactSales ? "تماس با فروش" : "شروع رایگان",
+      contactSales,
       popular: plan.popular,
       limits: plan.limits,
       features: plan.features,
@@ -588,10 +596,11 @@ function PersianPricingPage() {
               ) : (
                 <a
                   href={
-                    plan.slug === "enterprise"
-                      ? "/contact"
-                      : isUpgrade
-                        ? settings.auth.panelUrl || settings.auth.signupUrl || "/contact"
+                    // مثل صفحه انگلیسی: ارتقاء به پنل؛ /contact فقط برای پلن بی‌قیمت (contactSales)
+                    isUpgrade
+                      ? settings.auth.panelUrl || settings.auth.signupUrl || "/contact"
+                      : plan.contactSales
+                        ? "/contact"
                         : settings.auth.signupUrl || "/contact"
                   }
                   className={`flex w-full items-center justify-center gap-1 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${

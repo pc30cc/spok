@@ -556,6 +556,191 @@ describe("pricing comparison (thread template)", () => {
   });
 });
 
+/* ─── "Contact sales" only for a plan without a price, never by slug ─────── */
+
+const SIGNUP = "https://app.example.test/signup";
+const withSignup = (settings: SiteSettings) => {
+  settings.auth.signupUrl = SIGNUP;
+};
+
+const PANEL = "https://app.example.test/panel";
+const withSignupAndPanel = (settings: SiteSettings) => {
+  settings.auth.signupUrl = SIGNUP;
+  settings.auth.panelUrl = PANEL;
+};
+
+/** A synced plan with no price at all (the app's "contact us" plan). */
+function unpricedPlan(slug: string, group: PricingGroup): PublicPlan {
+  return {
+    ...syncedPlan(slug, group, 0),
+    isFree: false,
+    monthly: null,
+    yearly: null,
+    usdMonthly: null,
+    usdYearly: null,
+  };
+}
+
+/** The app's public lineup (owner, 2026-11-30): Business sits in the Human + AI tab. */
+const LINEUP = syncedPlans([
+  syncedPlan("free", "human", 0),
+  syncedPlan("startup", "human", 29),
+  syncedPlan("pro", "human_ai", 59, true),
+  syncedPlan("business", "human_ai", 99),
+  // An old slug that used to be forced to "Contact sales": priced, so it is not.
+  syncedPlan("enterprise", "human_ai", 199),
+]);
+
+/** Links of an English plan card (open: by heading id; thread: by name). */
+function ctaLinksOf(container: HTMLElement, slug: string): string[] {
+  const card =
+    cardOf(container, slug) ??
+    [...container.querySelectorAll("article")].find(
+      (a) => a.querySelector("h2")?.textContent?.trim() === `Plan ${slug}`,
+    );
+  return [...(card?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href") ?? "");
+}
+
+for (const template of ["open", "thread"] as const) {
+  describe(`pricing calls to action (${template} template)`, () => {
+    beforeAll(async () => {
+      await loadRespokTemplate(template);
+    });
+    afterEach(() => {
+      cleanup();
+      state.currentSlug = null;
+    });
+
+    it("never makes a priced plan Contact sales, whatever its slug", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: LINEUP,
+        tweak: withSignup,
+      });
+      expect(ctaOf(container, "free")).toContain("Get started");
+      expect(ctaLinksOf(container, "free")).toEqual([SIGNUP]);
+      for (const slug of ["startup", "pro", "business", "enterprise"]) {
+        expect(ctaOf(container, slug)).toContain("Start free");
+        expect(ctaOf(container, slug)).not.toContain("Contact sales");
+        expect(ctaLinksOf(container, slug)).toEqual([SIGNUP]);
+      }
+      // The page's own "Questions about plans?" section keeps its link; no plan card has one.
+      const cards = [...container.querySelectorAll("article")];
+      expect(cards).toHaveLength(5);
+      expect(cards.filter((card) => card.textContent?.includes("Contact sales"))).toHaveLength(0);
+    });
+
+    it("keeps Contact sales for a plan without a price", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: syncedPlans([
+          syncedPlan("startup", "human", 29),
+          unpricedPlan("custom", "human"),
+        ]),
+        tweak: withSignup,
+      });
+      expect(ctaOf(container, "custom")).toContain("Contact sales");
+      expect(ctaLinksOf(container, "custom")).toEqual(["/contact"]);
+      expect(ctaOf(container, "startup")).toContain("Start free");
+    });
+
+    it("sends a signed-in visitor's upgrades to the panel, never to /contact", () => {
+      state.currentSlug = "startup";
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: LINEUP,
+        tweak: withSignupAndPanel,
+      });
+      expect(ctaOf(container, "startup")).toContain("Your current plan");
+      expect(ctaOf(container, "free")).toContain("Not available");
+      for (const slug of ["pro", "business", "enterprise"]) {
+        expect(ctaOf(container, slug)).toContain("Upgrade plan");
+        expect(ctaOf(container, slug)).not.toContain("Contact sales");
+        expect(ctaLinksOf(container, slug)).toEqual([PANEL]);
+      }
+    });
+
+    it("gives the built-in Business plan the same Start free button", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, { tweak: withSignup });
+      const business = [...container.querySelectorAll("article")].find(
+        (card) => card.querySelector("h2, h3")?.textContent?.trim() === "Business",
+      );
+      expect(business?.textContent).toContain("Start free");
+      expect(business?.textContent).not.toContain("Contact sales");
+      expect(
+        [...(business?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
+      ).toEqual([SIGNUP]);
+    });
+  });
+}
+
+describe("pricing calls to action (Persian page)", () => {
+  afterEach(() => {
+    cleanup();
+    state.currentSlug = null;
+  });
+
+  /** The card of a plan (the Persian card has no id; synced names are the slugs here). */
+  function faCardOf(container: HTMLElement, name: string): HTMLElement | null {
+    const heading = [...container.querySelectorAll("h3")].find(
+      (h) => h.textContent?.trim() === name,
+    );
+    return heading?.closest<HTMLElement>(".rounded-2xl") ?? null;
+  }
+  const linksOf = (card: HTMLElement | null) =>
+    [...(card?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href") ?? "");
+
+  it("never makes a priced plan «تماس با فروش», whatever its slug", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: LINEUP,
+      tweak: withSignup,
+    });
+    expect(faCardOf(container, "free")?.textContent).toContain("شروع کنید");
+    for (const slug of ["startup", "pro", "business", "enterprise"]) {
+      const card = faCardOf(container, slug);
+      expect(card?.textContent).toContain("شروع رایگان");
+      expect(card?.textContent).not.toContain("تماس با فروش");
+      expect(linksOf(card)).toEqual([SIGNUP]);
+    }
+    expect(container.textContent).not.toContain("تماس با فروش");
+  });
+
+  it("keeps «تماس با فروش» for a plan without a price", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: syncedPlans([
+        syncedPlan("startup", "human", 29),
+        unpricedPlan("custom", "human"),
+      ]),
+      tweak: withSignup,
+    });
+    const card = faCardOf(container, "custom");
+    expect(card?.textContent).toContain("تماس با فروش");
+    expect(card?.textContent).toContain("تماس بگیرید");
+    expect(linksOf(card)).toEqual(["/contact"]);
+  });
+
+  it("sends a signed-in visitor's upgrades to the panel, never to /contact", () => {
+    state.currentSlug = "startup";
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: LINEUP,
+      tweak: withSignupAndPanel,
+    });
+    expect(faCardOf(container, "startup")?.textContent).toContain("پلن فعلی شما");
+    expect(faCardOf(container, "free")?.textContent).toContain("در دسترس نیست");
+    for (const slug of ["pro", "business", "enterprise"]) {
+      const card = faCardOf(container, slug);
+      expect(card?.textContent).toContain("ارتقاء پلن");
+      expect(card?.textContent).not.toContain("تماس با فروش");
+      expect(linksOf(card)).toEqual([PANEL]);
+    }
+  });
+
+  it("gives the built-in Business plan «شروع رایگان»", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", { tweak: withSignup });
+    const card = faCardOf(container, "تجاری");
+    expect(card?.textContent).toContain("شروع رایگان");
+    expect(card?.textContent).not.toContain("تماس با فروش");
+    expect(linksOf(card)).toEqual([SIGNUP]);
+  });
+});
+
 /* ─── Persian pricing page: the same tabs with Persian labels ───────────── */
 
 describe("pricing tabs (Persian page)", () => {
