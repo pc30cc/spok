@@ -20,13 +20,78 @@ export interface PublicPlan {
   features: string[];
   /** محدودیت‌های کلیدی با برچسب فارسی */
   limits: { label: string; value: string }[];
+  /** برچسب «پیشنهادی» (is_popular در اپلیکیشن، یا در API قدیمی پلن میانی هر تب) */
   popular: boolean;
+  /** تب صفحه قیمت‌گذاری (pricing_group در اپلیکیشن)؛ مقدار ناشناخته یا غایب یعنی human */
+  group: PricingGroup;
+}
+
+/** دو تب صفحه قیمت‌گذاری: «پشتیبانی انسانی» و «انسان + هوش مصنوعی» */
+export type PricingGroup = "human" | "human_ai";
+export const PRICING_GROUPS: readonly PricingGroup[] = ["human", "human_ai"];
+
+/** برچسب فارسی تب‌ها (پنل مدیریت فارسی) */
+export const PRICING_GROUP_LABELS_FA: Record<PricingGroup, string> = {
+  human: "پشتیبانی انسانی",
+  human_ai: "انسان + هوش مصنوعی",
+};
+
+/** برچسب انگلیسی تب‌ها برای سایت انگلیسی (Respok) */
+export const PRICING_GROUP_LABELS_EN: Record<PricingGroup, string> = {
+  human: "Human support",
+  human_ai: "Human + AI",
+};
+
+/** مقدار pricing_group از API؛ غایب یا ناشناخته = human */
+export function parsePricingGroup(value: unknown): PricingGroup {
+  return value === "human_ai" ? "human_ai" : "human";
+}
+
+/** تب پیش‌فرض ذخیره‌شده در تنظیمات؛ مقدار ناشناخته = human_ai */
+export function parseDefaultTab(value: unknown): PricingGroup {
+  return value === "human" ? "human" : "human_ai";
+}
+
+/** پارامتر ?plans= آدرس صفحه قیمت‌گذاری (human یا ai) */
+export type PlansTabParam = "human" | "ai";
+export function tabFromParam(value: unknown): PricingGroup | undefined {
+  if (value === "human") return "human";
+  if (value === "ai") return "human_ai";
+  return undefined;
+}
+export function tabToParam(group: PricingGroup): PlansTabParam {
+  return group === "human_ai" ? "ai" : "human";
+}
+
+export type PlanCtaState = "default" | "current" | "upgrade" | "blocked";
+
+/**
+ * دکمه کارت برای کاربر واردشده با مقایسه قیمت ماهانه (نه جایگاه در فهرست)، چون پلن‌ها در دو
+ * تب‌اند: پلن فعلی «پلن فعلی شما»، پلن رایگان یا ارزان‌تر «در دسترس نیست» و بقیه «ارتقاء پلن» —
+ * پس رفتن از پلن انسانی به پلن گران‌تر «انسان + هوش مصنوعی» ارتقاء است. sortPrice رایگان ۰ و
+ * قیمت اعلام‌نشده (تماس بگیرید) بی‌نهایت است؛ بدون پلن فعلی (مهمان) default.
+ */
+export function planCtaState(
+  plan: { slug: string; sortPrice: number },
+  current: { slug: string; sortPrice: number } | undefined,
+): PlanCtaState {
+  if (!current) return "default";
+  if (plan.slug === current.slug) return "current";
+  if (plan.sortPrice === 0 || plan.sortPrice < current.sortPrice) return "blocked";
+  return "upgrade";
 }
 
 export interface PlansComparison {
   /** ستون‌ها به ترتیب پلن‌ها */
   plans: string[];
   rows: { label: string; values: (string | boolean)[] }[];
+}
+
+/** خروجی همگام‌سازی پلن‌ها: comparison همه پلن‌ها و comparisons جدول هر تب جداگانه */
+export interface RemotePlans {
+  plans: PublicPlan[];
+  comparison: PlansComparison;
+  comparisons?: Record<PricingGroup, PlansComparison> | undefined;
 }
 
 /** برچسب فارسی امکانات (کلیدهای entitlements در اپلیکیشن) */
@@ -115,10 +180,7 @@ export const HIDDEN_LIMIT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** آیا پلن این قابلیت را واقعاً دارد؟ (کلید غایب = پیش‌فرض اپ) */
-export function planHasFeature(
-  entitlements: Record<string, unknown>,
-  key: string,
-): boolean {
+export function planHasFeature(entitlements: Record<string, unknown>, key: string): boolean {
   if (NOT_OFFERED_FEATURE_KEYS.has(key)) return false;
   const value = entitlements[key];
   return value === true || (value === undefined && DEFAULT_ON_FEATURE_KEYS.has(key));

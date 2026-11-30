@@ -67,6 +67,7 @@ export const THREAD_COPY = {
   },
   pricing: {
     period: "Billing period",
+    tabs: "Plan type",
     toman: "Prices in Toman",
     plansLabel: "Plans",
     limitsLabel: "Limits",

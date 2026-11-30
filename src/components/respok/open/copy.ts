@@ -65,6 +65,7 @@ export const OPEN_COPY = {
   about: { values: "What we stand for", team: "Team" },
   pricing: {
     period: "Billing period",
+    tabs: "Plan type",
     toman: "Prices in Toman",
     plans: "Plans",
     compare: "Comparison",

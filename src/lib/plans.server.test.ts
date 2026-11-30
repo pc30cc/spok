@@ -82,3 +82,81 @@ describe("plans synced from the app", () => {
     expect(row?.values).toEqual(["۰", "۱٬۰۲۴", "نامحدود"]);
   });
 });
+
+const stubPlans = (plans: Record<string, unknown>[]) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => ({ plans }) })),
+  );
+
+describe("pricing tabs and the popular badge", () => {
+  it("reads pricing_group: missing or unknown values land in human", async () => {
+    stubPlans([
+      { slug: "a", name: "A", sort_order: 0 },
+      { slug: "b", name: "B", sort_order: 1, pricing_group: "human_ai" },
+      { slug: "c", name: "C", sort_order: 2, pricing_group: "robots" },
+      { slug: "d", name: "D", sort_order: 3, pricing_group: "human" },
+    ]);
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => [p.slug, p.group])).toEqual([
+      ["a", "human"],
+      ["b", "human_ai"],
+      ["c", "human"],
+      ["d", "human"],
+    ]);
+  });
+
+  it("uses is_popular exactly when the app sends it (several plans may be popular)", async () => {
+    stubPlans([
+      { slug: "a", name: "A", sort_order: 0, is_popular: true },
+      { slug: "b", name: "B", sort_order: 1, is_popular: false },
+      { slug: "c", name: "C", sort_order: 2 },
+      { slug: "d", name: "D", sort_order: 3, is_popular: true, pricing_group: "human_ai" },
+    ]);
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => p.popular)).toEqual([true, false, false, true]);
+  });
+
+  it("is_popular false everywhere means no badge at all", async () => {
+    stubPlans(
+      ["a", "b", "c"].map((slug, i) => ({ slug, name: slug, sort_order: i, is_popular: false })),
+    );
+    const result = await loadRemotePlans();
+    expect(result?.plans.some((p) => p.popular)).toBe(false);
+  });
+
+  it("older API without is_popular: the middle plan of each tab with 3+ plans", async () => {
+    stubPlans([
+      { slug: "h1", name: "H1", sort_order: 0 },
+      { slug: "ai1", name: "AI1", sort_order: 1, pricing_group: "human_ai" },
+      { slug: "h2", name: "H2", sort_order: 2 },
+      { slug: "ai2", name: "AI2", sort_order: 3, pricing_group: "human_ai" },
+      { slug: "h3", name: "H3", sort_order: 4 },
+    ]);
+    const result = await loadRemotePlans();
+    const popular = result?.plans.filter((p) => p.popular).map((p) => p.slug);
+    // human has three plans (h2 is its middle one); human_ai has only two → no badge there.
+    expect(popular).toEqual(["h2"]);
+  });
+
+  it("builds one comparison table per tab", async () => {
+    stubPlans([
+      { slug: "h", name: "H", sort_order: 0, limits: { max_agents: 1 } },
+      {
+        slug: "ai",
+        name: "AI",
+        sort_order: 1,
+        pricing_group: "human_ai",
+        limits: { max_agents: 5, max_contacts: 100 },
+      },
+    ]);
+    const result = await loadRemotePlans();
+    expect(result?.comparison.plans).toEqual(["H", "AI"]);
+    expect(result?.comparisons?.human.plans).toEqual(["H"]);
+    expect(result?.comparisons?.human_ai.plans).toEqual(["AI"]);
+    const agents = result?.comparisons?.human_ai.rows.find((r) => r.label === "تعداد اپراتور");
+    expect(agents?.values).toEqual(["۵"]);
+    // A limit no plan of the tab defines is left out of that tab's table.
+    expect(result?.comparisons?.human.rows.some((r) => r.label === "تعداد مخاطب")).toBe(false);
+  });
+});

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { fetchSettings } from "@/lib/settings.functions";
 import { fetchPublicPlans } from "@/lib/plans.functions";
-import type { PublicPlan } from "@/lib/plans";
+import type { PlansTabParam, PublicPlan } from "@/lib/plans";
 import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import { getPublicSeoPage } from "@/lib/seo.functions";
 import {
@@ -27,6 +27,11 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { StaggerChildren, childVariant } from "@/components/site/animations";
 
 export const Route = createFileRoute("/pricing")({
+  // ?plans=human or ?plans=ai opens that tab; optional, so links to /pricing need no change.
+  validateSearch: (search: Record<string, unknown>): { plans?: PlansTabParam } => {
+    const value = search["plans"];
+    return value === "human" || value === "ai" ? { plans: value } : {};
+  },
   loader: async () => {
     const [settings, seoOverride, remotePlans] = await Promise.all([
       fetchSettings(),
@@ -603,7 +608,8 @@ function PersianPricingPage() {
 /** English site: the active Respok template; Persian site: the page above. */
 function PricingPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
   if (getSiteLanguage(data.settings) === "en")
-    return <RespokPage page="pricing" data={data} />;
+    return <RespokPage page="pricing" data={{ ...data, plansTab: search.plans }} />;
   return <PersianPricingPage />;
 }

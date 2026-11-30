@@ -35,25 +35,15 @@ export function PricingPage(data: PricingPageData) {
   const { settings, brand } = useRespok();
   const copy = useContent(pricingCopy);
   const model = usePricingModel(data);
-  const { plans, comparison, currency, showYearly, period, setPeriod, yearlyBadge } = model;
-
-  // Desktop columns follow the number of plans: never a lonely card on its own row.
-  const n = plans.length;
-  const grid =
-    n <= 1
-      ? "mx-auto max-w-[460px]"
-      : n === 2
-        ? "mx-auto max-w-[920px] md:grid-cols-2"
-        : n === 3
-          ? "md:grid-cols-2 lg:grid-cols-3"
-          : n === 4
-            ? "md:grid-cols-2 xl:grid-cols-4"
-            : "md:grid-cols-2 lg:grid-cols-3";
+  const { plans, comparison, currency, showYearly, period, setPeriod, yearlyBadge, tabs } = model;
 
   return (
     <>
       <JsonLd
-        data={withOverride(data.seoOverride, pricingJsonLd(settings, brand, plans, currency))}
+        data={withOverride(
+          data.seoOverride,
+          pricingJsonLd(settings, brand, model.allPlans, currency),
+        )}
       />
       <ChapterHero
         running={`${brand} · ${copy.eyebrow}`}
@@ -64,83 +54,78 @@ export function PricingPage(data: PricingPageData) {
         lede={copy.lede}
         className="pb-24 sm:pb-28"
       >
-        {showYearly || currency === "Toman" ? (
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-            {showYearly ? (
-              <div
-                role="group"
-                aria-label={OPEN_COPY.pricing.period}
-                className="inline-flex rounded-[20px] rounded-br-[6px] bg-white/[0.08] p-1.5"
-              >
-                {(["monthly", "yearly"] as const).map((value) => {
-                  const active = period === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setPeriod(value)}
-                      className={cx(
-                        "inline-flex h-11 items-center gap-2 rounded-[15px] rounded-br-[4px] px-4 text-[15px] font-semibold transition-colors duration-200 sm:px-5",
-                        active ? "bg-white text-rpk-ink" : "text-white/75 hover:text-white",
-                      )}
-                    >
-                      <Dot
-                        size={7}
-                        className={cx(
-                          "transition-transform duration-300 ease-rpk-pop",
-                          active ? "scale-100" : "-mr-2 scale-0",
-                        )}
-                      />
-                      {value === "monthly" ? copy.monthly : copy.yearly}
-                      {value === "yearly" && yearlyBadge ? (
-                        <span className="rounded-[8px] rounded-br-[2px] bg-rpk-signal px-1.5 py-0.5 font-rpk-mono text-[11px] font-normal tracking-[0.02em] text-rpk-ink">
-                          {yearlyBadge}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+        {showYearly || currency === "Toman" || tabs.length > 0 ? (
+          <div className="mt-10 flex flex-col items-start gap-4">
+            {showYearly || currency === "Toman" ? (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                {showYearly ? (
+                  <div
+                    role="group"
+                    aria-label={OPEN_COPY.pricing.period}
+                    className="inline-flex rounded-[20px] rounded-br-[6px] bg-white/[0.08] p-1.5"
+                  >
+                    {(["monthly", "yearly"] as const).map((value) => {
+                      const active = period === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setPeriod(value)}
+                          className={cx(
+                            "inline-flex h-11 items-center gap-2 rounded-[15px] rounded-br-[4px] px-4 text-[15px] font-semibold transition-colors duration-200 sm:px-5",
+                            active ? "bg-white text-rpk-ink" : "text-white/75 hover:text-white",
+                          )}
+                        >
+                          <Dot
+                            size={7}
+                            className={cx(
+                              "transition-transform duration-300 ease-rpk-pop",
+                              active ? "scale-100" : "-mr-2 scale-0",
+                            )}
+                          />
+                          {value === "monthly" ? copy.monthly : copy.yearly}
+                          {value === "yearly" && yearlyBadge ? (
+                            <span className="rounded-[8px] rounded-br-[2px] bg-rpk-signal px-1.5 py-0.5 font-rpk-mono text-[11px] font-normal tracking-[0.02em] text-rpk-ink">
+                              {yearlyBadge}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                {currency === "Toman" ? (
+                  <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
+                    {OPEN_COPY.pricing.toman}
+                  </p>
+                ) : null}
               </div>
             ) : null}
-            {currency === "Toman" ? (
-              <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
-                {OPEN_COPY.pricing.toman}
-              </p>
-            ) : null}
+            {tabs.length > 0 ? <PlanTabs model={model} /> : null}
           </div>
         ) : null}
       </ChapterHero>
 
-      {/* The plans rise out of the Ink chapter. */}
-      <section aria-labelledby="plans-title" className="bg-rpk-paper">
-        <h2 id="plans-title" className="sr-only">
-          {OPEN_COPY.pricing.plans}
-        </h2>
-        <Container className="relative -mt-16 sm:-mt-20">
-          <ul className={cx("grid items-stretch gap-6 lg:gap-8", grid)}>
-            {plans.map((plan, i) => (
-              <li
-                key={plan.slug}
-                className={cx(
-                  "min-w-0",
-                  plan.popular && "mr-6 md:mr-0",
-                  n === 3 && i === 2 && "md:col-span-2 lg:col-span-1",
-                )}
-              >
-                <Reveal effect="corner" delay={i * 80} className="relative h-full">
-                  <PlanCard plan={plan} copy={copy} />
-                  {plan.popular ? <CornerDot size={20} /> : null}
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </section>
-
-      {comparison.rows.length > 0 && comparison.columns.length > 0 ? (
-        <Comparison comparison={comparison} plans={plans} copy={copy} />
-      ) : null}
+      {tabs.length > 0 ? (
+        tabs.map((tab) => (
+          <div
+            key={tab.key}
+            role="tabpanel"
+            id={tab.panelId}
+            aria-labelledby={tab.tabId}
+            hidden={tab.key !== model.activeTab}
+          >
+            <PlanList plans={tab.plans} copy={copy} />
+            <Comparison comparison={tab.comparison} plans={tab.plans} copy={copy} />
+          </div>
+        ))
+      ) : (
+        <>
+          <PlanList plans={plans} copy={copy} />
+          <Comparison comparison={comparison} plans={plans} copy={copy} />
+        </>
+      )}
 
       <section aria-labelledby="questions-title" className="bg-rpk-paper">
         <Container className="pb-24 sm:pb-32">
@@ -160,6 +145,95 @@ export function PricingPage(data: PricingPageData) {
         </Container>
       </section>
     </>
+  );
+}
+
+/* ─── Tabs ──────────────────────────────────────────────────────────────── */
+
+/** "Human support" / "Human + AI": the period toggle's bubble, as an ARIA tab list. */
+function PlanTabs({ model }: { model: ReturnType<typeof usePricingModel> }) {
+  return (
+    <div
+      role="tablist"
+      aria-label={OPEN_COPY.pricing.tabs}
+      className="inline-flex max-w-full rounded-[20px] rounded-br-[6px] bg-white/[0.08] p-1.5"
+    >
+      {model.tabs.map((tab) => {
+        const active = tab.key === model.activeTab;
+        return (
+          <button
+            key={tab.key}
+            id={tab.tabId}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={tab.panelId}
+            tabIndex={active ? 0 : -1}
+            onClick={() => model.selectTab(tab.key)}
+            onKeyDown={model.onTabKeyDown}
+            className={cx(
+              "inline-flex h-11 items-center gap-2 rounded-[15px] rounded-br-[4px] px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
+              active ? "bg-white text-rpk-ink" : "text-white/75 hover:text-white",
+            )}
+          >
+            <Dot
+              size={7}
+              className={cx(
+                "transition-transform duration-300 ease-rpk-pop",
+                active ? "scale-100" : "-mr-2 scale-0",
+              )}
+            />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Plan list ─────────────────────────────────────────────────────────── */
+
+function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
+  const titleId = useId();
+  // Desktop columns follow the number of plans: never a lonely card on its own row.
+  const n = plans.length;
+  const grid =
+    n <= 1
+      ? "mx-auto max-w-[460px]"
+      : n === 2
+        ? "mx-auto max-w-[920px] md:grid-cols-2"
+        : n === 3
+          ? "md:grid-cols-2 lg:grid-cols-3"
+          : n === 4
+            ? "md:grid-cols-2 xl:grid-cols-4"
+            : "md:grid-cols-2 lg:grid-cols-3";
+
+  /* The plans rise out of the Ink chapter. */
+  return (
+    <section aria-labelledby={titleId} className="bg-rpk-paper">
+      <h2 id={titleId} className="sr-only">
+        {OPEN_COPY.pricing.plans}
+      </h2>
+      <Container className="relative -mt-16 sm:-mt-20">
+        <ul className={cx("grid items-stretch gap-6 lg:gap-8", grid)}>
+          {plans.map((plan, i) => (
+            <li
+              key={plan.slug}
+              className={cx(
+                "min-w-0",
+                plan.popular && "mr-6 md:mr-0",
+                n === 3 && i === 2 && "md:col-span-2 lg:col-span-1",
+              )}
+            >
+              <Reveal effect="corner" delay={i * 80} className="relative h-full">
+                <PlanCard plan={plan} copy={copy} />
+                {plan.popular ? <CornerDot size={20} /> : null}
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }
 
@@ -345,23 +419,25 @@ function Comparison({
   plans: RespokPlan[];
   copy: PricingCopy;
 }) {
+  const titleId = useId();
+  if (comparison.rows.length === 0 || comparison.columns.length === 0) return null;
   const popular = comparison.columns.map(
     (column) => plans.find((plan) => plan.name === column)?.popular === true,
   );
   const cell = "px-5 py-4 text-center align-middle sm:px-6";
   return (
-    <section aria-labelledby="compare-title" className="bg-rpk-paper">
+    <section aria-labelledby={titleId} className="bg-rpk-paper">
       <Container className="py-20 sm:py-28">
         <SectionHeader
           index="02"
           eyebrow={OPEN_COPY.pricing.compare}
           title={copy.comparisonTitle}
-          id="compare-title"
+          id={titleId}
         />
         <div className="relative mt-10 mr-6 sm:mt-14 sm:mr-8">
           <div
             role="region"
-            aria-labelledby="compare-title"
+            aria-labelledby={titleId}
             tabIndex={0}
             className="overflow-x-auto rounded-[32px] rounded-br-[6px] bg-white shadow-rpk-card"
           >

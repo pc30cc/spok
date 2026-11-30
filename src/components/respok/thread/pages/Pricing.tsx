@@ -78,6 +78,42 @@ function PeriodToggle({
   );
 }
 
+/** "Human support" / "Human + AI": the period toggle's pill, as an ARIA tab list. */
+function PlanTabs({ model }: { model: ReturnType<typeof usePricingModel> }) {
+  return (
+    <div
+      role="tablist"
+      aria-label={THREAD_COPY.pricing.tabs}
+      className="inline-flex max-w-full items-center gap-1 rounded-full bg-rpk-paper p-1.5 ring-1 ring-rpk-mist ring-inset"
+    >
+      {model.tabs.map((tab) => {
+        const active = tab.key === model.activeTab;
+        return (
+          <button
+            key={tab.key}
+            id={tab.tabId}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={tab.panelId}
+            tabIndex={active ? 0 : -1}
+            onClick={() => model.selectTab(tab.key)}
+            onKeyDown={model.onTabKeyDown}
+            className={cx(
+              "inline-flex h-11 items-center px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
+              active
+                ? cx(SHAPE.question, "bg-rpk-ink text-white")
+                : "rounded-full text-rpk-ink hover:bg-white",
+            )}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function PlanAction({ plan, dark }: { plan: RespokPlan; dark: boolean }) {
   const { cta } = plan;
   if (cta.state === "current")
@@ -350,21 +386,71 @@ function Comparison({
   );
 }
 
+/** One tab's (or the whole page's) plan cards. */
+function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
+  const count = plans.length;
+  if (count === 0) return null;
+  return (
+    <section
+      aria-label={THREAD_COPY.pricing.plansLabel}
+      className="bg-rpk-paper py-14 sm:py-16 lg:py-20"
+    >
+      <Container>
+        <ul
+          className={cx(
+            "mx-auto grid gap-6",
+            count === 1 && "max-w-md",
+            count === 2 && "max-w-4xl md:grid-cols-2",
+            count === 3 && "max-w-xl lg:max-w-none lg:grid-cols-3",
+            count >= 4 && "md:grid-cols-2 xl:grid-cols-4",
+          )}
+        >
+          {plans.map((plan, index) => (
+            <Reveal as="li" key={plan.slug} delay={(index % 4) * 90}>
+              <PlanCard plan={plan} copy={copy} />
+            </Reveal>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+/** Plans plus their comparison table; the comparison highlights the popular column. */
+function PlansAndComparison({
+  plans,
+  comparison,
+  copy,
+}: {
+  plans: RespokPlan[];
+  comparison: ReturnType<typeof usePricingModel>["comparison"];
+  copy: PricingCopy;
+}) {
+  const popularIndex =
+    comparison.columns.length === plans.length ? plans.findIndex((plan) => plan.popular) : -1;
+  return (
+    <>
+      <PlanList plans={plans} copy={copy} />
+      <Comparison comparison={comparison} copy={copy} popularIndex={popularIndex} />
+    </>
+  );
+}
+
 export function PricingPage(data: PricingPageData) {
   const { settings, seoOverride } = data;
   const { brand, callEnabled, aiEnabled } = useRespok();
   const copy = getPricingContent(brand, callEnabled, aiEnabled);
   const model = usePricingModel(data);
-  const { plans } = model;
-  const count = plans.length;
-  const popularIndex =
-    model.comparison.columns.length === count ? plans.findIndex((plan) => plan.popular) : -1;
+  const { tabs } = model;
   const questionsId = useId();
 
   return (
     <>
       <JsonLd
-        data={withOverride(seoOverride, pricingJsonLd(settings, brand, plans, model.currency))}
+        data={withOverride(
+          seoOverride,
+          pricingJsonLd(settings, brand, model.allPlans, model.currency),
+        )}
       />
       <PageOpener
         question={copy.question}
@@ -372,51 +458,45 @@ export function PricingPage(data: PricingPageData) {
         title={copy.title}
         lede={copy.lede}
       >
-        {(model.showYearly || model.currency === "Toman") && (
-          <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {model.showYearly && (
-              <PeriodToggle
-                period={model.period}
-                setPeriod={model.setPeriod}
-                copy={copy}
-                badge={model.yearlyBadge}
-              />
+        {(model.showYearly || model.currency === "Toman" || tabs.length > 0) && (
+          <div className="mt-10 flex flex-col items-start gap-4">
+            {(model.showYearly || model.currency === "Toman") && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                {model.showYearly && (
+                  <PeriodToggle
+                    period={model.period}
+                    setPeriod={model.setPeriod}
+                    copy={copy}
+                    badge={model.yearlyBadge}
+                  />
+                )}
+                {model.currency === "Toman" && (
+                  <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase">
+                    {THREAD_COPY.pricing.toman}
+                  </p>
+                )}
+              </div>
             )}
-            {model.currency === "Toman" && (
-              <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase">
-                {THREAD_COPY.pricing.toman}
-              </p>
-            )}
+            {tabs.length > 0 && <PlanTabs model={model} />}
           </div>
         )}
       </PageOpener>
 
-      {count > 0 && (
-        <section
-          aria-label={THREAD_COPY.pricing.plansLabel}
-          className="bg-rpk-paper py-14 sm:py-16 lg:py-20"
-        >
-          <Container>
-            <ul
-              className={cx(
-                "mx-auto grid gap-6",
-                count === 1 && "max-w-md",
-                count === 2 && "max-w-4xl md:grid-cols-2",
-                count === 3 && "max-w-xl lg:max-w-none lg:grid-cols-3",
-                count >= 4 && "md:grid-cols-2 xl:grid-cols-4",
-              )}
-            >
-              {plans.map((plan, index) => (
-                <Reveal as="li" key={plan.slug} delay={(index % 4) * 90}>
-                  <PlanCard plan={plan} copy={copy} />
-                </Reveal>
-              ))}
-            </ul>
-          </Container>
-        </section>
+      {tabs.length > 0 ? (
+        tabs.map((tab) => (
+          <div
+            key={tab.key}
+            role="tabpanel"
+            id={tab.panelId}
+            aria-labelledby={tab.tabId}
+            hidden={tab.key !== model.activeTab}
+          >
+            <PlansAndComparison plans={tab.plans} comparison={tab.comparison} copy={copy} />
+          </div>
+        ))
+      ) : (
+        <PlansAndComparison plans={model.plans} comparison={model.comparison} copy={copy} />
       )}
-
-      <Comparison comparison={model.comparison} copy={copy} popularIndex={popularIndex} />
 
       <section aria-labelledby={questionsId} className="bg-rpk-paper py-16 sm:py-20">
         <Container>
