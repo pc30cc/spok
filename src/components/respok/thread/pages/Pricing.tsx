@@ -403,7 +403,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
             count === 1 && "max-w-md",
             count === 2 && "max-w-4xl md:grid-cols-2",
             count === 3 && "max-w-xl lg:max-w-none lg:grid-cols-3",
-            count >= 4 && "md:grid-cols-2 xl:grid-cols-4",
+            count >= 4 && "md:grid-cols-2 lg:grid-cols-4 lg:gap-5",
           )}
         >
           {plans.map((plan, index) => (

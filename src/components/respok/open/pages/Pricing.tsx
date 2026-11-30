@@ -206,7 +206,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
         : n === 3
           ? "md:grid-cols-2 lg:grid-cols-3"
           : n === 4
-            ? "md:grid-cols-2 xl:grid-cols-4"
+            ? "md:grid-cols-2 lg:grid-cols-4"
             : "md:grid-cols-2 lg:grid-cols-3";
 
   /* The plans rise out of the Ink chapter. */
