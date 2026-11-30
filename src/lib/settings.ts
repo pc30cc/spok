@@ -67,6 +67,11 @@ export interface PlansSettings {
   apiUrl: string;
   /** نمایش کلید ماهانه/سالانه و قیمت‌های سالانه در صفحه قیمت‌گذاری */
   showYearly?: boolean;
+  /**
+   * تب پیش‌فرض صفحه قیمت‌گذاری وقتی پلن‌ها در هر دو تب «پشتیبانی انسانی» و «انسان + هوش
+   * مصنوعی» هستند؛ پارامتر ?plans=human یا ?plans=ai آدرس آن را برای همان بازدید عوض می‌کند.
+   */
+  defaultTab?: "human" | "human_ai";
 }
 
 export interface ChatWidgetSettings {
@@ -280,6 +285,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     enabled: true,
     apiUrl: "https://api.webyar.ai/api/plans",
     showYearly: false,
+    defaultTab: "human_ai",
   },
   callCenterWidget: {
     enabled: false,
@@ -462,5 +468,7 @@ export function mergeSettings(
     Object.assign(result.media.bunny, stored.media.bunny);
   if (stored.media?.arvan)
     Object.assign(result.media.arvan, stored.media.arvan);
+  // تب پیش‌فرض قیمت‌گذاری فقط یکی از دو مقدار مجاز؛ هر مقدار دیگری human_ai
+  result.plans.defaultTab = result.plans.defaultTab === "human" ? "human" : "human_ai";
   return result;
 }

@@ -8,7 +8,7 @@ import type { SeoPageDto } from "@/lib/seo.functions";
 import type { AppDto } from "@/lib/apps.functions";
 import type { CatalogCategoryDto, CatalogItemDto, CatalogType } from "@/lib/catalog.functions";
 import type { CategoryDto, PostDto, PostPageDto } from "@/lib/blog.functions";
-import type { PlansComparison, PublicPlan } from "@/lib/plans";
+import type { PlansTabParam, RemotePlans } from "@/lib/plans";
 
 export type { EnglishTemplate };
 
@@ -23,7 +23,9 @@ export type HomePageData = WithSeo & { apps: AppDto[] };
 export type AboutPageData = WithSeo;
 export type ContactPageData = WithSeo;
 export type PricingPageData = WithSeo & {
-  remotePlans: { plans: PublicPlan[]; comparison: PlansComparison } | null;
+  remotePlans: RemotePlans | null;
+  /** ?plans=human or ?plans=ai: the tab to open (overrides settings.plans.defaultTab). */
+  plansTab?: PlansTabParam | undefined;
 };
 export type LegalPageData = WithSeo;
 export type BlogIndexPageData = WithSeo & {
