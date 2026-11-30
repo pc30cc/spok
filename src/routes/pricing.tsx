@@ -519,7 +519,7 @@ function PersianPricingPage() {
                   <p className="text-[11px] text-muted-foreground">{translateText(plan.desc)}</p>
                 </div>
               </div>
-              <div className="mb-5 flex items-baseline gap-1.5">
+              <div className="mb-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                 <span className="text-2xl font-black text-foreground">
                   {translateText(plan.price)}
                 </span>
