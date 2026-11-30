@@ -16,7 +16,7 @@ import {
 import type { PricingPageData } from "../types";
 import { STATIC_COMPARISON, STATIC_PLANS } from "../content/pricing";
 import { useRespok } from "./context";
-import { isAllowedText } from "./gating";
+import { isAllowedText, withoutBale } from "./gating";
 import { useRespokAuth } from "./auth";
 
 export type BillingPeriod = "monthly" | "yearly";
@@ -160,7 +160,10 @@ type PlanDraft = Omit<RespokPlan, "cta"> & {
 /**
  * Plans for the English pricing page: the plans synced from the app when available
  * (US-dollar prices when the app provides them, otherwise the app's Toman prices),
- * or the site's built-in plans. Call/AI features follow the admin switches.
+ * or the site's built-in plans. Call/AI features follow the admin switches. Bale (an Iranian
+ * messenger) is never listed on this site: plans.ts gives its key no label, and isAllowedText
+ * drops any feature, limit or comparison row naming it (gating.ts, mentionsBale); a plan
+ * description naming it is left out (withoutBale).
  *
  * Plans from the app sit in two tabs, "Human support" and "Human + AI" (pricing_group in
  * the app). Tabs are shown only when both have a visible plan; with AI switched off the
@@ -199,7 +202,8 @@ export function usePricingModel(data: PricingPageData) {
   const fromRemote = (plan: PublicPlan & { group: PricingGroup }): PlanDraft => ({
     slug: plan.slug,
     name: plan.nameEn || t(plan.name),
-    description: plan.descriptionEn || t(plan.description),
+    // A description naming Bale is dropped (gating.ts, withoutBale), like its features.
+    description: withoutBale(plan.descriptionEn || t(plan.description)),
     popular: plan.popular,
     price: priceOf(plan, activePeriod, currency),
     limits: plan.limits

@@ -5,7 +5,7 @@ import { useSiteTranslation } from "@/components/site/SiteLanguage";
 import { useState, type KeyboardEvent, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { Check, CheckCircle2, Zap, Star, Crown, ChevronLeft } from "lucide-react";
+import { Check, CheckCircle2, Zap, Rocket, Star, Crown, ChevronLeft } from "lucide-react";
 import { fetchSettings } from "@/lib/settings.functions";
 import { fetchPublicPlans } from "@/lib/plans.functions";
 import {
@@ -23,6 +23,7 @@ import {
   type PublicPlan,
 } from "@/lib/plans";
 import { writeTabParam } from "@/components/respok/shared/pricing";
+import { mentionsBale, withoutBale } from "@/components/respok/shared/gating";
 import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import { getPublicSeoPage } from "@/lib/seo.functions";
 import { buildPageMeta, buildBreadcrumbJsonLd, safeJsonLdHtml } from "@/lib/seo-meta";
@@ -75,87 +76,151 @@ interface DisplayPlan {
    * رایگان ۰ و قیمت اعلام‌نشده (تماس بگیرید) بی‌نهایت.
    */
   sortPrice: number;
+  /**
+   * قیمت عددی پلن به تومان (ماهانه و کل سالانه) برای JSON-LD و درصد تخفیف سالانه، جدا از متن
+   * نمایشی: رایگان ۰ و ۰، قیمت اعلام‌نشده (تماس بگیرید) null.
+   */
+  toman: { monthly: number; yearly: number | null } | null;
 }
 
+const faNumber = new Intl.NumberFormat("fa-IR");
+
+/** قیمت تومانی ماهانه‌ی پلن‌های پیش‌فرض؛ سالانه = ۱۰ برابر ماهانه (مثل اپلیکیشن) */
+function staticPrice(
+  monthly: number,
+  period: "monthly" | "yearly",
+): Pick<DisplayPlan, "price" | "unit" | "note" | "sortPrice" | "toman"> {
+  const yearly = monthly * 10;
+  return {
+    toman: { monthly, yearly },
+    price: faNumber.format(period === "yearly" ? Math.round(yearly / 12) : monthly),
+    unit: period === "yearly" ? "تومان / ماه، سالانه" : "تومان / ماه",
+    note: period === "yearly" ? `مجموع سالانه ${faNumber.format(yearly)} تومان` : undefined,
+    sortPrice: monthly,
+  };
+}
+
+/**
+ * پلن‌های پیش‌فرض سایت (فقط وقتی اپ هیچ پلنی نفرستاده): همان چهار پلن عمومی اپ با همان slug و
+ * ترتیب — رایگان، استارتاپ (slug تاریخی pro)، حرفه‌ای، تجاری. بله در این سایت هرگز نمی‌آید.
+ */
 function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
   return [
     {
-      slug: "starter",
+      slug: "free",
       icon: Zap,
-      name: "شروع",
-      desc: "برای شروع و آزمایش وب‌یار",
+      name: "رایگان",
+      desc: "برای شروع و آزمایش",
       price: "رایگان",
       unit: "",
       cta: "شروع کنید",
       sortPrice: 0,
+      toman: { monthly: 0, yearly: 0 },
       limits: [
         { label: "تعداد اپراتور", value: "۱" },
-        { label: "گفتگوی ماهانه", value: "۵۰" },
+        { label: "گفتگوی ماهانه", value: "۱۰" },
+        { label: "تعداد مخاطب", value: "۲۰" },
         { label: "تعداد دامنه", value: "۱" },
       ],
-      features: ["ابزارک چت سایت", "مدیریت مخاطبین (CRM پایه)", "گزارش پایه", "پشتیبانی ایمیلی"],
+      features: [
+        "ابزارک چت سایت",
+        "صندوق گفتگوی مشترک و پاسخ‌های آماده",
+        "مدیریت مخاطبین",
+        "پایگاه دانش",
+      ],
+    },
+    {
+      // slug «pro» پلن استارتاپ است (تاریخی)؛ slugها همان slugهای اپ‌اند و تغییر نمی‌کنند
+      slug: "pro",
+      icon: Rocket,
+      name: "استارتاپ",
+      desc: "برای یک اپراتور و سایت در حال رشد",
+      ...staticPrice(399_000, period),
+      cta: "شروع رایگان",
+      limits: [
+        { label: "تعداد اپراتور", value: "۱" },
+        { label: "گفتگوی ماهانه", value: "۱٬۰۰۰" },
+        { label: "تعداد مخاطب", value: "۵۰۰" },
+        { label: "تعداد دامنه", value: "۱" },
+      ],
+      features: [
+        "ابزارک چت سایت",
+        "صندوق گفتگوی مشترک و پاسخ‌های آماده",
+        "مدیریت مخاطبین",
+        "پایگاه دانش",
+      ],
     },
     {
       slug: "professional",
       icon: Star,
       name: "حرفه‌ای",
       desc: "برای تیم‌های در حال رشد",
-      price: period === "yearly" ? "۳۹۲٬۰۰۰" : "۴۹۰٬۰۰۰",
-      unit: period === "yearly" ? "تومان / ماه، سالانه" : "تومان / ماه",
+      ...staticPrice(1_490_000, period),
       cta: "شروع رایگان",
       popular: true,
-      sortPrice: 490000,
       limits: [
         { label: "تعداد اپراتور", value: "۵" },
-        { label: "گفتگوی ماهانه", value: "نامحدود" },
-        { label: "تعداد دامنه", value: "۳" },
+        { label: "گفتگوی ماهانه", value: "۵٬۰۰۰" },
+        { label: "تعداد مخاطب", value: "۵٬۰۰۰" },
+        { label: "تعداد دامنه", value: "۲" },
+        { label: "فضای ذخیره‌سازی", value: "۵ گیگابایت" },
       ],
       features: [
-        "ابزارک چت سایت",
-        "تماس صوتی و تصویری HD",
-        "دستیار هوش مصنوعی",
-        "اتوماسیون و پایگاه دانش",
-        "CRM کامل + برچسب‌گذاری",
-        "اتصال به واتساپ و تلگرام",
-        "گزارش و تحلیل کامل",
+        "همه امکانات پلن استارتاپ",
+        "ایجنت هوش مصنوعی",
+        "تماس صوتی و تصویری",
+        "تلگرام، واتس‌اپ و اینستاگرام در صندوق گفتگو",
+        "گفتگوی تیمی",
+        "تماس صوتی و تصویری با همکاران",
+        "مدیریت کامل مخاطبین (ورود و خروجی)",
+        "آنالیز وب‌سایت",
       ],
     },
     {
       slug: "enterprise",
       icon: Crown,
-      name: "سازمانی",
-      desc: "برای کسب‌وکارهای بزرگ",
-      price: "تماس بگیرید",
-      unit: "",
+      name: "تجاری",
+      desc: "برای تیم‌های بزرگ‌تر و فروشگاه‌های آنلاین",
+      ...staticPrice(5_000_000, period),
       cta: "تماس با فروش",
-      sortPrice: Infinity,
       limits: [
         { label: "تعداد اپراتور", value: "نامحدود" },
         { label: "گفتگوی ماهانه", value: "نامحدود" },
-        { label: "تعداد دامنه", value: "نامحدود" },
+        { label: "تعداد مخاطب", value: "نامحدود" },
+        { label: "تعداد دامنه", value: "۲" },
+        { label: "فضای ذخیره‌سازی", value: "۵۰ گیگابایت" },
       ],
       features: [
         "همه امکانات پلن حرفه‌ای",
-        "چند دامنه هم‌زمان",
-        "مرکز تماس و صف تماس",
-        "حذف برند وب‌یار از ابزارک",
+        "مرکز تماس با ضبط تماس",
+        "ابزارهای سئو و رادار برند",
+        "اتصال فروشگاه (ووکامرس، اوپن‌کارت، WHMCS)",
+        "دسترسی API",
+        "پشتیبانی اولویت‌دار",
       ],
     },
   ];
 }
 
 const staticComparison = {
-  plans: ["رایگان", "حرفه‌ای", "سازمانی"],
+  plans: ["رایگان", "استارتاپ", "حرفه‌ای", "تجاری"],
   rows: [
-    { label: "تعداد اپراتور", values: ["۱", "۵", "نامحدود"] },
-    { label: "گفتگوی ماهانه", values: ["۵۰", "نامحدود", "نامحدود"] },
-    { label: "تعداد دامنه", values: ["۱", "۳", "نامحدود"] },
-    { label: "تماس تصویری HD", values: [false, true, true] },
-    { label: "دستیار هوش مصنوعی", values: [false, true, true] },
-    { label: "CRM و مدیریت مشتریان", values: ["پایه", "کامل", "کامل"] },
-    { label: "اتوماسیون و پایگاه دانش", values: [false, true, true] },
-    { label: "ارتباط چندکاناله (واتساپ، تلگرام)", values: [false, true, true] },
-    { label: "گزارش و تحلیل", values: ["پایه", "کامل", "کامل"] },
+    { label: "تعداد اپراتور", values: ["۱", "۱", "۵", "نامحدود"] },
+    { label: "گفتگوی ماهانه", values: ["۱۰", "۱٬۰۰۰", "۵٬۰۰۰", "نامحدود"] },
+    { label: "تعداد مخاطب", values: ["۲۰", "۵۰۰", "۵٬۰۰۰", "نامحدود"] },
+    { label: "تعداد دامنه", values: ["۱", "۱", "۲", "۲"] },
+    { label: "ایجنت هوش مصنوعی", values: [false, false, true, true] },
+    { label: "تماس صوتی و تصویری", values: [false, false, true, true] },
+    { label: "مرکز تماس با ضبط تماس", values: [false, false, false, true] },
+    { label: "ارتباط چندکاناله (تلگرام، واتس‌اپ، اینستاگرام)", values: [false, false, true, true] },
+    { label: "گفتگوی تیمی", values: [false, false, true, true] },
+    { label: "تماس صوتی و تصویری با همکاران", values: [false, false, true, true] },
+    { label: "مدیریت مخاطبین", values: ["پایه", "پایه", "کامل", "کامل"] },
+    { label: "آنالیز وب‌سایت", values: [false, false, true, true] },
+    { label: "ابزارهای سئو و رادار برند", values: [false, false, false, true] },
+    { label: "اتصال فروشگاه (ووکامرس، اوپن‌کارت، WHMCS)", values: [false, false, false, true] },
+    { label: "دسترسی API", values: [false, false, false, true] },
+    { label: "پشتیبانی اولویت‌دار", values: [false, false, false, true] },
   ] as { label: string; values: (string | boolean)[] }[],
 };
 
@@ -163,7 +228,8 @@ const PLAN_ICONS = [Zap, Star, Crown];
 
 // وقتی videoCall.enabled یا aiMarketing.enabled خاموش است، هر آیتم امکانات/محدودیت یا ردیف
 // مقایسه‌ای که به همان موضوع اشاره دارد حذف می‌شود — چه از پلن‌های استاتیک این فایل بیاید، چه از
-// پلن‌های همگام‌شده با اپ (mapRemotePlans)، تا هیچ اشاره‌ای در صفحه باقی نماند.
+// پلن‌های همگام‌شده با اپ (mapRemotePlans)، تا هیچ اشاره‌ای در صفحه باقی نماند. پیام‌رسان بله
+// (فقط برای سایت ایرانی وب‌یار) در این سایت همیشه حذف می‌شود (mentionsBale).
 const CALL_KEYWORDS = [
   "تماس تصویری",
   "تماس ویدیویی",
@@ -182,15 +248,13 @@ function mentionsAi(text: string): boolean {
 }
 function stripMentions(plans: DisplayPlan[], opts: { call: boolean; ai: boolean }): DisplayPlan[] {
   const keep = (text: string) =>
-    (opts.call || !mentionsCall(text)) && (opts.ai || !mentionsAi(text));
+    !mentionsBale(text) && (opts.call || !mentionsCall(text)) && (opts.ai || !mentionsAi(text));
   return plans.map((p) => ({
     ...p,
     features: p.features.filter(keep),
     limits: p.limits.filter((l) => keep(l.label)),
   }));
 }
-
-const faNumber = new Intl.NumberFormat("fa-IR");
 
 /** تبدیل پلن‌های همگام‌شده اپلیکیشن به مدل نمایش صفحه قیمت‌گذاری */
 function mapRemotePlans(
@@ -215,7 +279,8 @@ function mapRemotePlans(
       slug: plan.slug,
       icon: PLAN_ICONS[Math.min(index, PLAN_ICONS.length - 1)] ?? Star,
       name: english && plan.nameEn ? plan.nameEn : plan.name,
-      desc: english && plan.descriptionEn ? plan.descriptionEn : plan.description,
+      // توضیحی که نام بله را دارد کامل حذف می‌شود (withoutBale)
+      desc: withoutBale(english && plan.descriptionEn ? plan.descriptionEn : plan.description),
       price: isFree ? "رایگان" : perMonth ? faNumber.format(perMonth) : "تماس بگیرید",
       unit: isFree || !perMonth ? "" : period === "yearly" ? "تومان / ماه، سالانه" : "تومان / ماه",
       cta: isFree ? "شروع کنید" : perMonth ? "شروع رایگان" : "تماس با فروش",
@@ -225,6 +290,11 @@ function mapRemotePlans(
       group,
       // مقایسه با پلن فعلی کاربر با قیمت اصلی پلن (تومان، وگرنه دلار)
       sortPrice: isFree ? 0 : planSortPrice(plan),
+      toman: isFree
+        ? { monthly: 0, yearly: 0 }
+        : plan.monthly
+          ? { monthly: plan.monthly, yearly: plan.yearly }
+          : null,
     };
   });
 }
@@ -242,17 +312,18 @@ function planGridClass(count: number): string {
   return `mb-16 grid grid-cols-1 gap-5 ${PLAN_GRID_CLASSES[count] ?? "sm:grid-cols-3"}`;
 }
 
-const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-function toAsciiNumber(input: string): string | null {
-  const cleaned = input
-    .split("")
-    .map((ch) => {
-      const idx = PERSIAN_DIGITS.indexOf(ch);
-      return idx >= 0 ? String(idx) : ch;
-    })
-    .join("")
-    .replace(/[^\d]/g, "");
-  return cleaned || null;
+/**
+ * بیشترین درصد تخفیف سالانه‌ی پلن‌های پولی نمایش‌داده‌شده (۱ − کل سالانه ÷ ۱۲ ماه)، به همان روش
+ * yearlySaving صفحه انگلیسی؛ ۰ یعنی نشان تخفیف دیده نمی‌شود. پلن‌های پیش‌فرض (سالانه = ۱۰ برابر
+ * ماهانه) ۱۷٪ می‌دهند، پلن‌های همگام‌شده درصد واقعی قیمت‌های اپ را.
+ */
+function yearlySavingPercent(plans: DisplayPlan[]): number {
+  const savings = plans.map((plan) =>
+    plan.toman && plan.toman.monthly > 0 && plan.toman.yearly
+      ? 1 - plan.toman.yearly / (plan.toman.monthly * 12)
+      : 0,
+  );
+  return Math.round(Math.max(0, ...savings) * 100);
 }
 
 function pricingIntro(callEnabled: boolean, aiEnabled: boolean, english = false): string {
@@ -291,7 +362,10 @@ function filterComparison(
   return {
     ...comparison,
     rows: comparison.rows.filter(
-      (r) => (opts.call || !mentionsCall(r.label)) && (opts.ai || !mentionsAi(r.label)),
+      (r) =>
+        !mentionsBale(r.label) &&
+        (opts.call || !mentionsCall(r.label)) &&
+        (opts.ai || !mentionsAi(r.label)),
     ),
   };
 }
@@ -348,6 +422,7 @@ function PersianPricingPage() {
         ? singleComparison
         : filterComparison(staticComparison, mentions);
   const base = (settings.brand.siteUrl || "").replace(/\/$/, "");
+  const yearlySaving = yearlySavingPercent(plans);
 
   const selectTab = (group: PricingGroup) => {
     setTab(group);
@@ -381,14 +456,15 @@ function PersianPricingPage() {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: base ? `${base}/pricing` : undefined,
+      // قیمت ماهانه‌ی واقعی به ریال (تومان × ۱۰)، چه نمای ماهانه باز باشد چه سالانه؛ پلن «تماس
+      // بگیرید» پیشنهاد قیمت‌دار ندارد
       offers: plans
         .map((plan) => {
-          const price = plan.price === "رایگان" ? "0" : toAsciiNumber(plan.price);
-          if (!price) return null;
+          if (!plan.toman) return null;
           return {
             "@type": "Offer",
             name: plan.name,
-            price,
+            price: String(plan.toman.monthly * 10),
             priceCurrency: "IRR",
             url: base ? `${base}/pricing` : undefined,
           };
@@ -401,10 +477,10 @@ function PersianPricingPage() {
     ]),
   ];
 
-  // فهرست تکی بدون تب مثل قبل سه‌ستونه است؛ فقط پنل تب‌ها به اندازه‌ی تعداد کارت‌ها چیده می‌شود
-  const renderPlans = (list: DisplayPlan[], sized = false) =>
+  // کارت‌ها به اندازه‌ی تعداد پلن‌های همان فهرست چیده می‌شوند (مثلاً چهار پلن پیش‌فرض در یک ردیف)
+  const renderPlans = (list: DisplayPlan[]) =>
     list.length === 0 ? null : (
-      <StaggerChildren className={planGridClass(sized ? list.length : 3)}>
+      <StaggerChildren className={planGridClass(list.length)}>
         {list.map((plan) => {
           const state = planCtaState(plan, currentPlan);
           const isCurrent = state === "current";
@@ -614,7 +690,7 @@ function PersianPricingPage() {
                   }`}
                 >
                   {translateText(p === "monthly" ? "ماهانه" : "سالانه")}
-                  {p === "yearly" && (
+                  {p === "yearly" && yearlySaving > 0 && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
                         period === "yearly"
@@ -622,7 +698,7 @@ function PersianPricingPage() {
                           : "bg-success/15 text-success"
                       }`}
                     >
-                      {translateText("۲۰٪ تخفیف")}
+                      {translateText(`تا ${faNumber.format(yearlySaving)}٪ تخفیف`)}
                     </span>
                   )}
                 </button>
@@ -678,10 +754,7 @@ function PersianPricingPage() {
                 tabIndex={0}
                 className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {renderPlans(
-                  plans.filter((p) => p.group === group),
-                  true,
-                )}
+                {renderPlans(plans.filter((p) => p.group === group))}
                 {renderComparison(groupComparison(group))}
               </div>
             ))}

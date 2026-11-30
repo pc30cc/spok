@@ -64,7 +64,6 @@ const CHANNELS: ChannelCopy[] = [
   { name: "Telegram", hex: "26A5E4", path: siTelegram.path, kind: "inbox" },
   { name: "WhatsApp", hex: "25D366", path: siWhatsapp.path, kind: "inbox" },
   { name: "Instagram", hex: "FF0069", path: siInstagram.path, kind: "inbox" },
-  { name: "Bale", hex: "4CEBB4", img: "/brands/bale.svg", kind: "inbox" },
   { name: "Gmail", hex: "EA4335", path: siGmail.path, kind: "email" },
   {
     name: "Yahoo Mail",
@@ -129,7 +128,7 @@ export function getHomeContent(flags: ContentFlags) {
       question: "Can I answer everything from one place?",
       eyebrow: "Unified inbox",
       title: "Every conversation in one inbox",
-      lede: "Telegram, WhatsApp, Instagram and Bale messages arrive in the same inbox as your website chat. Your Gmail or Yahoo mailbox lives in the built-in email inbox, and store connectors bring your shop into the conversation.",
+      lede: "Telegram, WhatsApp and Instagram messages arrive in the same inbox as your website chat. Your Gmail or Yahoo mailbox lives in the built-in email inbox, and store connectors bring your shop into the conversation.",
       groups: {
         inbox: "Messaging channels",
         email: "Email inbox",
@@ -292,7 +291,7 @@ export function getHomeContent(flags: ContentFlags) {
           {
             icon: Plug,
             title: "Channels & connectors",
-            body: "Telegram, WhatsApp, Instagram and Bale in the inbox. WooCommerce, OpenCart and WHMCS connectors, and a JavaScript API for the widget.",
+            body: "Telegram, WhatsApp and Instagram in the inbox. WooCommerce, OpenCart and WHMCS connectors, and a JavaScript API for the widget.",
           },
           {
             icon: BarChart3,
@@ -400,7 +399,7 @@ export function getHomeContent(flags: ContentFlags) {
             icon: Globe,
             title: "Connections and account",
             items: [
-              "Telegram, WhatsApp, Instagram and Bale",
+              "Telegram, WhatsApp and Instagram",
               "Gmail and Yahoo email inbox",
               "WooCommerce, OpenCart and WHMCS connectors",
               "Allowed domains for your widget",
@@ -438,7 +437,7 @@ export function getHomeContent(flags: ContentFlags) {
           },
           {
             q: "Which channels does it connect to?",
-            a: "Telegram, WhatsApp, Instagram and Bale arrive in the shared inbox. Gmail and Yahoo Mail connect to the built-in email inbox. Connectors for WooCommerce, OpenCart and WHMCS add the widget to your store and let the AI agent answer product and order questions.",
+            a: "Telegram, WhatsApp and Instagram arrive in the shared inbox. Gmail and Yahoo Mail connect to the built-in email inbox. Connectors for WooCommerce, OpenCart and WHMCS add the widget to your store and let the AI agent answer product and order questions.",
           },
           {
             q: "What do the SEO and analytics tools include?",

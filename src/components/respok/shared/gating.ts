@@ -33,8 +33,43 @@ export function mentionsAi(...texts: (string | undefined | null)[]): boolean {
 const NOT_OFFERED =
   /screen[ -]?shar|اشتراک‌گذاری صفحه|REST API|\bwebhooks?\b|Webhook|\bSMS\b|پیامک|(email|e-mail) campaigns?|کمپین|\bSSO\b|single sign-on|white[ -]label|برچسب سفید|Excel|satisfaction|رضایت/i;
 
+/**
+ * Bale (بله), an Iranian messenger: the Persian WebYar site offers it, this site (RESPOK)
+ * never mentions it. "بله" also means "yes" in Persian, so only these count: a label that is
+ * exactly "بله" (a plan feature or comparison row), "بله" right after a word that names a
+ * messenger link ("پیام‌رسان بله", "اتصال به بله", "ربات بله", "کانال بله"), "بله در صندوق …"
+ * (in the inbox), and "بله" listed next to another messenger ("تلگرام، واتس‌اپ و بله").
+ * A sentence that starts "بله، …" (yes, …) is not caught.
+ */
+const MESSENGERS = "(?:تلگرام|واتس[‌ ]?اپ|واتساپ|اینستاگرام|ایتا|روبیکا)";
+/** "بله" as a whole word: not followed by another Persian letter or a zero-width non-joiner. */
+const BALE_WORD = "بله(?![؀-ۿ‌])";
+const BALE = new RegExp(
+  [
+    "\\bBale\\b",
+    "^\\s*بله\\s*$",
+    `(?:پیام[‌ ]?رسان|اتصال|ربات|کانال|اپلیکیشن)\\s*(?:به\\s*)?${BALE_WORD}`,
+    "بله\\s*در\\s*(?:صندوق|اینباکس)",
+    `${MESSENGERS}\\s*(?:،|,|و)\\s*${BALE_WORD}`,
+    `${BALE_WORD}\\s*و\\s*${MESSENGERS}`,
+  ].join("|"),
+  "i",
+);
+
+export function mentionsBale(...texts: (string | undefined | null)[]): boolean {
+  return texts.some((text) => !!text && BALE.test(text));
+}
+
+/**
+ * Free text from the app (a plan description) with Bale removed: a text naming Bale is
+ * dropped whole, since cutting the name out of a sentence would leave broken grammar.
+ */
+export function withoutBale(text: string): string {
+  return mentionsBale(text) ? "" : text;
+}
+
 export function mentionsNotOffered(...texts: (string | undefined | null)[]): boolean {
-  return texts.some((text) => !!text && NOT_OFFERED.test(text));
+  return texts.some((text) => !!text && NOT_OFFERED.test(text)) || mentionsBale(...texts);
 }
 
 /** True when the text is allowed under the current call/AI switches. */

@@ -150,7 +150,7 @@ export const FEATURE_LABELS_FA: Record<string, string> = {
   telegram: "تلگرام",
   whatsapp: "واتس‌اپ",
   instagram: "اینستاگرام",
-  bale: "بله",
+  // RESPOK-only: no "bale" entry here (see RESPOK_EXCLUDED_FEATURE_KEYS).
   omnichannel: "ارتباط چندکاناله",
   contacts: "مدیریت مخاطبین",
   contact_import: "ورود مخاطبین",
@@ -202,6 +202,15 @@ export const NOT_OFFERED_FEATURE_KEYS: ReadonlySet<string> = new Set([
   "email",
 ]);
 
+/**
+ * RESPOK-only exclusion — the one intended difference from webyarlanding's copy of this file.
+ * Bale (بله) is an Iranian messenger: the Persian WebYar site offers it, the international
+ * RESPOK site never mentions it. Its key therefore has no label in FEATURE_LABELS_FA (so it is
+ * never listed as a plan feature or comparison row) and planHasFeature is always false for it,
+ * even when the app's plans API sends `bale: true`. Everything else stays identical in logic.
+ */
+export const RESPOK_EXCLUDED_FEATURE_KEYS: ReadonlySet<string> = new Set(["bale"]);
+
 /** کلیدهایی که اگر در پلن مشخص نشده باشند، در اپ به‌طور پیش‌فرض فعال‌اند */
 export const DEFAULT_ON_FEATURE_KEYS: ReadonlySet<string> = new Set([
   "chat",
@@ -221,7 +230,7 @@ export const HIDDEN_LIMIT_KEYS: ReadonlySet<string> = new Set([
 
 /** آیا پلن این قابلیت را واقعاً دارد؟ (کلید غایب = پیش‌فرض اپ) */
 export function planHasFeature(entitlements: Record<string, unknown>, key: string): boolean {
-  if (NOT_OFFERED_FEATURE_KEYS.has(key)) return false;
+  if (NOT_OFFERED_FEATURE_KEYS.has(key) || RESPOK_EXCLUDED_FEATURE_KEYS.has(key)) return false;
   const value = entitlements[key];
   return value === true || (value === undefined && DEFAULT_ON_FEATURE_KEYS.has(key));
 }

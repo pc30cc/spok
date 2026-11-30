@@ -60,6 +60,38 @@ describe("plans synced from the app", () => {
     expect(result?.comparison.rows.some((row) => row.label === "دسترسی API")).toBe(false);
   });
 
+  it("never lists Bale (RESPOK-only exclusion), even when the API sends bale: true", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          plans: [
+            { slug: "free", name: "Free", sort_order: 0, is_free: true, entitlements: {} },
+            {
+              slug: "pro",
+              name: "Startup",
+              sort_order: 1,
+              entitlements: { telegram: true, bale: true },
+            },
+          ],
+        }),
+      })),
+    );
+    const result = await loadRemotePlans();
+    expect(result?.plans[1]?.features).toContain("تلگرام");
+    const labels = [
+      ...(result?.plans.flatMap((plan) => plan.features) ?? []),
+      ...(result?.comparison.rows.map((row) => row.label) ?? []),
+      ...Object.values(result?.comparisons ?? {}).flatMap((table) =>
+        table.rows.map((row) => row.label),
+      ),
+    ];
+    expect(labels).toContain("تلگرام");
+    expect(labels).not.toContain("بله");
+    expect(labels.join(" ")).not.toMatch(/bale/i);
+  });
+
   it("shows storage in megabytes from storage_mb and ignores the old storage_gb", async () => {
     vi.stubGlobal(
       "fetch",

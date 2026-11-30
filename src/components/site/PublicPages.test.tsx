@@ -133,6 +133,8 @@ function renderRoute(
     tweak?: (settings: SiteSettings) => void;
     /** Mount in the DOM (testing-library) instead of rendering server HTML. */
     client?: boolean;
+    /** Keep <script> tags (JSON-LD) in the server HTML; they are stripped by default. */
+    keepScripts?: boolean;
   } = {},
 ) {
   const settings = structuredClone(DEFAULT_SETTINGS);
@@ -216,7 +218,9 @@ function renderRoute(
   const html = renderToStaticMarkup(tree);
   const container = document.createElement("div");
   container.innerHTML = html;
-  container.querySelectorAll("script,style").forEach((node) => node.remove());
+  container
+    .querySelectorAll(options.keepScripts ? "style" : "script,style")
+    .forEach((node) => node.remove());
   return { container, post };
 }
 
@@ -467,7 +471,7 @@ for (const template of ["open", "thread"] as const) {
       expect(container.querySelector('[role="tablist"]')).toBeNull();
       expect(container.textContent).not.toContain("Plan ai-start");
       expect(container.querySelector("table")).toBeNull();
-      // The built-in example plans (Free / Pro / Enterprise) are not shown instead.
+      // The built-in example plans (Free / Startup / Pro / Business) are not shown instead.
       expect(container.querySelectorAll("article")).toHaveLength(0);
       expect(container.textContent).not.toMatch(/\$\d/);
     });
@@ -631,6 +635,7 @@ describe("pricing tabs (Persian page)", () => {
       },
     });
     expect(container.textContent).not.toContain("ai-start");
+    expect(container.textContent).not.toContain("استارتاپ");
     expect(container.textContent).not.toContain("حرفه‌ای");
     expect(container.querySelector("table")).toBeNull();
   });
@@ -694,5 +699,187 @@ describe("pricing tabs (Persian page)", () => {
     expect(params.get("utm_source")).toBe("mail");
     window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
+  });
+});
+
+/* ─── Built-in fallback plans and Bale (never on this site) ─────────────── */
+
+const homeEntry = routes.find(([path]) => path === "/") as RouteEntry;
+
+/**
+ * Synced plans that list Bale, as an app with `bale: true` might send them, with Bale named in
+ * a feature, a comparison row and the plan descriptions.
+ */
+function withBale(plans: RemotePlans): RemotePlans {
+  const addRow = (table: RemotePlans["comparison"]) => ({
+    ...table,
+    rows: [...table.rows, { label: "بله", values: table.plans.map(() => true) }],
+  });
+  return {
+    plans: plans.plans.map((plan) => ({
+      ...plan,
+      description: "تلگرام، واتس‌اپ و بله در صندوق گفتگو",
+      descriptionEn: "Telegram, WhatsApp and Bale in the inbox",
+      features: [...plan.features, "بله", "Bale"],
+    })),
+    comparison: addRow(plans.comparison),
+    comparisons: plans.comparisons && {
+      human: addRow(plans.comparisons.human),
+      human_ai: addRow(plans.comparisons.human_ai),
+    },
+  };
+}
+
+for (const template of ["open", "thread"] as const) {
+  describe(`built-in plans and Bale (${template} template)`, () => {
+    beforeAll(async () => {
+      await loadRespokTemplate(template);
+    });
+
+    it("shows the four-plan lineup in US dollars when the app sends no plans", () => {
+      const { container } = renderRoute(pricingEntry, "en", template);
+      const text = container.textContent ?? "";
+      const cards = [...container.querySelectorAll("article")];
+      // The lineup in the app's order: the card heading is the plan name.
+      expect(cards.map((card) => card.querySelector("h2, h3")?.textContent?.trim())).toEqual([
+        "Free",
+        "Startup",
+        "Pro",
+        "Business",
+      ]);
+      for (const price of ["$29", "$59", "$99"]) expect(text).toContain(price);
+      expect(text).not.toContain("Enterprise");
+      expect(text).toContain("Most popular");
+      const popular = [...container.querySelectorAll("article")].filter((card) =>
+        card.textContent?.includes("Most popular"),
+      );
+      expect(popular).toHaveLength(1);
+      expect(popular[0]?.querySelector("h2, h3")?.textContent?.trim()).toBe("Pro");
+      expect(popular[0]?.textContent).toContain("$59");
+      expect(text).not.toMatch(/bale/i);
+    });
+
+    it("works the yearly saving out from the built-in prices (yearly = 10x monthly)", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        tweak: (settings) => {
+          settings.plans = { ...settings.plans, showYearly: true };
+        },
+      });
+      expect(container.textContent).toContain("Save up to 17%");
+      expect(container.textContent).not.toContain("20%");
+    });
+
+    it("gates call and AI features of the built-in plans by the admin switches", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        tweak: (settings) => {
+          settings.videoCall.enabled = false;
+          settings.aiMarketing.enabled = false;
+        },
+      });
+      const text = container.textContent ?? "";
+      expect(text).toContain("Startup");
+      expect(text).not.toContain("AI agent");
+      expect(text).not.toContain("Voice and video calls");
+      expect(text).not.toContain("Call center");
+    });
+
+    it("never shows Bale, even when a synced plan lists it", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBale(BOTH_TABS),
+      });
+      expect(container.textContent).toContain("Plan h-pro");
+      expect(container.textContent).not.toMatch(/bale|بله/i);
+    });
+
+    it("does not name Bale on the home page", () => {
+      const { container } = renderRoute(homeEntry, "en", template);
+      expect(container.textContent).toContain("Telegram");
+      expect(container.innerHTML).not.toMatch(/bale/i);
+    });
+  });
+}
+
+describe("built-in plans and Bale (Persian page)", () => {
+  /** The plan cards of the Persian page, in page order. */
+  const persianCards = (container: HTMLElement) =>
+    [...container.querySelectorAll("h3")]
+      .map((heading) => heading.closest<HTMLElement>("div.rounded-2xl.shadow-card"))
+      .filter((card): card is HTMLElement => card !== null);
+
+  it("shows the four-plan lineup in Toman when the app sends no plans", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open");
+    const text = container.textContent ?? "";
+    const cards = persianCards(container);
+    expect(cards.map((card) => card.querySelector("h3")?.textContent?.trim())).toEqual([
+      "رایگان",
+      "استارتاپ",
+      "حرفه‌ای",
+      "تجاری",
+    ]);
+    // Exactly one "recommended" badge, on the Pro card.
+    const popular = cards.filter((card) => card.textContent?.includes("پیشنهادی"));
+    expect(popular).toHaveLength(1);
+    expect(popular[0]?.querySelector("h3")?.textContent?.trim()).toBe("حرفه‌ای");
+    expect(popular[0]?.textContent).toContain("۱٬۴۹۰٬۰۰۰");
+    for (const price of ["۳۹۹٬۰۰۰", "۱٬۴۹۰٬۰۰۰", "۵٬۰۰۰٬۰۰۰"]) expect(text).toContain(price);
+    expect(text).not.toContain("سازمانی");
+    expect(text).not.toContain("بله");
+  });
+
+  it("works the yearly discount badge out from the plan prices", () => {
+    const yearly = (settings: SiteSettings) => {
+      settings.plans = { ...settings.plans, showYearly: true };
+    };
+    // Built-in plans: yearly = 10x monthly, so 1 - 10/12 = 17%, not 20%.
+    const builtIn = renderRoute(pricingEntry, "fa", "open", { tweak: yearly }).container;
+    expect(builtIn.textContent).toContain("تا ۱۷٪ تخفیف");
+    expect(builtIn.textContent).not.toContain("۲۰٪");
+    // Synced plans: the real saving of their Toman prices (yearly 9x monthly here: 25%).
+    const synced = syncedPlans([
+      syncedPlan("h-free", "human", 0),
+      { ...syncedPlan("h-pro", "human", 29), yearly: 29 * 50_000 * 9 },
+    ]);
+    const fromApp = renderRoute(pricingEntry, "fa", "open", {
+      tweak: yearly,
+      remotePlans: synced,
+    }).container;
+    expect(fromApp.textContent).toContain("تا ۲۵٪ تخفیف");
+    // No saving: no badge.
+    const flat = syncedPlans([{ ...syncedPlan("h-pro", "human", 29), yearly: 29 * 50_000 * 12 }]);
+    const noSaving = renderRoute(pricingEntry, "fa", "open", {
+      tweak: yearly,
+      remotePlans: flat,
+    }).container;
+    expect(noSaving.textContent).toContain("سالانه");
+    expect(noSaving.textContent).not.toContain("تخفیف");
+  });
+
+  it("gives the JSON-LD offers the monthly price in rials", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", { keepScripts: true });
+    const offers = [...container.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((script) => {
+        const data = JSON.parse(script.textContent ?? "null") as unknown;
+        return Array.isArray(data) ? data : [data];
+      })
+      .flatMap(
+        (item) => (item as { offers?: { price: string; priceCurrency: string }[] }).offers ?? [],
+      );
+    expect(offers.map((offer) => offer.price)).toEqual(["0", "3990000", "14900000", "50000000"]);
+    expect(offers.every((offer) => offer.priceCurrency === "IRR")).toBe(true);
+  });
+
+  it("never shows Bale, even when a synced plan lists it", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBale(BOTH_TABS),
+    });
+    expect(container.textContent).toContain("h-pro");
+    expect(container.textContent).not.toMatch(/bale|بله/i);
+  });
+
+  it("does not name Bale on the home page", () => {
+    const { container } = renderRoute(homeEntry, "fa", "open");
+    expect(container.textContent).toContain("تلگرام");
+    expect(container.innerHTML).not.toContain("bale");
+    expect(container.textContent).not.toMatch(/(?:اینستاگرام|واتس‌اپ)\s*(?:،|و)\s*بله/);
   });
 });
