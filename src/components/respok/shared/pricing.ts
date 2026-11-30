@@ -3,12 +3,13 @@ import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import {
   PRICING_GROUPS,
   PRICING_GROUP_LABELS_EN,
+  comparisonForGroup,
   parseDefaultTab,
   parsePricingGroup,
   planCtaState,
+  planSortPrice,
   tabFromParam,
   tabToParam,
-  type PlansComparison,
   type PricingGroup,
   type PublicPlan,
 } from "@/lib/plans";
@@ -112,17 +113,6 @@ function staticPrice(plan: (typeof STATIC_PLANS)[number], period: BillingPeriod)
   };
 }
 
-/**
- * Monthly price used to compare a plan with the visitor's current plan: free = 0, no price
- * (contact sales) = Infinity. Plans live in two tabs, so their list position says nothing.
- */
-function sortPriceOf(plan: PublicPlan, currency: "USD" | "Toman"): number {
-  if (plan.isFree) return 0;
-  const monthly = currency === "USD" ? plan.usdMonthly : plan.monthly;
-  const yearly = currency === "USD" ? plan.usdYearly : plan.yearly;
-  return monthly || (yearly ? yearly / 12 : Infinity);
-}
-
 function yearlySaving(remote: PublicPlan[] | null): string {
   if (!remote) {
     const savings = STATIC_PLANS.filter((p) => p.usd && p.usd.monthly > 0).map(
@@ -151,7 +141,7 @@ const TAB_IDS: Record<PricingGroup, { tabId: string; panelId: string }> = {
  * Puts ?plans= in the address bar without a navigation. History.prototype is used on purpose:
  * the router wraps window.history.replaceState and would reload the route (and its data).
  */
-function writeTabParam(group: PricingGroup) {
+export function writeTabParam(group: PricingGroup) {
   try {
     const url = new URL(window.location.href);
     url.searchParams.set("plans", tabToParam(group));
@@ -194,9 +184,11 @@ export function usePricingModel(data: PricingPageData) {
     ...plan,
     group: parsePricingGroup(plan.group),
   }));
-  // AI switched off: the "Human + AI" plans (and their tab) are not shown at all.
+  // AI switched off: the "Human + AI" plans (and their tab) are not shown at all. The built-in
+  // example plans stand in only when the app sent no plans; if the AI switch hides every synced
+  // plan, the list is empty (the page's contact section remains) rather than showing made-up prices.
   const remoteVisible = remoteAll.filter((plan) => aiEnabled || plan.group !== "human_ai");
-  const fromApp = remoteVisible.length > 0;
+  const fromApp = remoteAll.length > 0;
   const remote = fromApp ? remoteVisible : null;
   // The English site shows US dollars whenever the app provides USD prices for every
   // paid plan (Super Admin → Plans); otherwise it falls back to the app's Toman prices.
@@ -217,7 +209,9 @@ export function usePricingModel(data: PricingPageData) {
       .filter((feature) => keep(feature, t(feature)))
       .map((feature) => t(feature)),
     group: plan.group,
-    sortPrice: sortPriceOf(plan, currency),
+    // Compared with the visitor's current plan by its own price (Toman, else US dollars),
+    // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
+    sortPrice: planSortPrice(plan),
   });
 
   const base: PlanDraft[] = remote
@@ -279,17 +273,7 @@ export function usePricingModel(data: PricingPageData) {
   const comparisonOf = (group: PricingGroup): RespokComparison => {
     const synced = data.remotePlans as NonNullable<PricingPageData["remotePlans"]>;
     const members = remoteAll.filter((plan) => plan.group === group);
-    let source: PlansComparison | undefined = synced.comparisons?.[group];
-    if (!source || source.plans.length !== members.length) {
-      const indexes = remoteAll.flatMap((plan, i) => (plan.group === group ? [i] : []));
-      source = {
-        plans: indexes.map((i) => remoteAll[i]?.name ?? ""),
-        rows: synced.comparison.rows.map((row) => ({
-          label: row.label,
-          values: indexes.map((i) => row.values[i] ?? false),
-        })),
-      };
-    }
+    const source = comparisonForGroup(synced, group);
     return {
       columns: members.map((p) => p.nameEn || t(p.name)),
       rows: source.rows
@@ -318,8 +302,10 @@ export function usePricingModel(data: PricingPageData) {
 
   const comparison: RespokComparison = active
     ? active.comparison
-    : remote && groups[0]
-      ? comparisonOf(groups[0])
+    : remote
+      ? groups[0]
+        ? comparisonOf(groups[0])
+        : { columns: [], rows: [] }
       : {
           columns: STATIC_COMPARISON.columns,
           rows: STATIC_COMPARISON.rows.filter((row) => !row.needs || flags[`${row.needs}Enabled`]),

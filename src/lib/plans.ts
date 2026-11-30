@@ -30,7 +30,7 @@ export interface PublicPlan {
 export type PricingGroup = "human" | "human_ai";
 export const PRICING_GROUPS: readonly PricingGroup[] = ["human", "human_ai"];
 
-/** برچسب فارسی تب‌ها (پنل مدیریت فارسی) */
+/** برچسب فارسی تب‌ها (پنل مدیریت و سایت فارسی؛ زبان‌های دیگر سایت فارسی از site-translations.*.json) */
 export const PRICING_GROUP_LABELS_FA: Record<PricingGroup, string> = {
   human: "پشتیبانی انسانی",
   human_ai: "انسان + هوش مصنوعی",
@@ -63,6 +63,27 @@ export function tabToParam(group: PricingGroup): PlansTabParam {
   return group === "human_ai" ? "ai" : "human";
 }
 
+/**
+ * قیمت ماهانه‌ی مقایسه پلن‌ها (sortPrice) مستقل از ارز نمایش صفحه: اول قیمت تومانی (ماهانه، بعد
+ * سالانه ÷ ۱۲) که قیمت اصلی پلن در اپلیکیشن است و فقط اگر پلن قیمت تومانی ندارد قیمت دلاری.
+ * رایگان ۰ و پلن بدون قیمت در هیچ ارزی (تماس بگیرید) بی‌نهایت. این‌طور دکمه‌ی کاربر واردشده در
+ * صفحه دلاری (en/tr یا بازدیدکننده خارجی) همان نتیجه‌ی صفحه تومانی را دارد.
+ */
+export function planSortPrice(plan: {
+  isFree: boolean;
+  monthly: number | null;
+  yearly: number | null;
+  usdMonthly?: number | null | undefined;
+  usdYearly?: number | null | undefined;
+}): number {
+  if (plan.isFree) return 0;
+  const perMonth = (monthly?: number | null, yearly?: number | null) =>
+    monthly && monthly > 0 ? monthly : yearly && yearly > 0 ? yearly / 12 : undefined;
+  return (
+    perMonth(plan.monthly, plan.yearly) ?? perMonth(plan.usdMonthly, plan.usdYearly) ?? Infinity
+  );
+}
+
 export type PlanCtaState = "default" | "current" | "upgrade" | "blocked";
 
 /**
@@ -92,6 +113,25 @@ export interface RemotePlans {
   plans: PublicPlan[];
   comparison: PlansComparison;
   comparisons?: Record<PricingGroup, PlansComparison> | undefined;
+}
+
+/**
+ * جدول مقایسه یک تب: جدول جداگانه‌ی همان تب (comparisons) اگر با تعداد پلن‌های تب جور باشد،
+ * وگرنه (داده‌ی قدیمی بدون comparisons) ستون‌های همان تب از جدول کلی برداشته می‌شود.
+ */
+export function comparisonForGroup(remote: RemotePlans, group: PricingGroup): PlansComparison {
+  const indexes = remote.plans.flatMap((plan, i) =>
+    parsePricingGroup(plan.group) === group ? [i] : [],
+  );
+  const own = remote.comparisons?.[group];
+  if (own && own.plans.length === indexes.length) return own;
+  return {
+    plans: indexes.map((i) => remote.comparison.plans[i] ?? remote.plans[i]?.name ?? ""),
+    rows: remote.comparison.rows.map((row) => ({
+      label: row.label,
+      values: indexes.map((i) => row.values[i] ?? false),
+    })),
+  };
 }
 
 /** برچسب فارسی امکانات (کلیدهای entitlements در اپلیکیشن) */

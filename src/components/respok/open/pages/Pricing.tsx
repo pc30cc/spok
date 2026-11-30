@@ -197,6 +197,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
   const titleId = useId();
   // Desktop columns follow the number of plans: never a lonely card on its own row.
   const n = plans.length;
+  if (n === 0) return null;
   const grid =
     n <= 1
       ? "mx-auto max-w-[460px]"

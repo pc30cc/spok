@@ -291,11 +291,12 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
 function Comparison({
   comparison,
   copy,
-  popularIndex,
+  popular,
 }: {
   comparison: ReturnType<typeof usePricingModel>["comparison"];
   copy: PricingCopy;
-  popularIndex: number;
+  /** Per column: is that plan marked popular? Several columns can be shaded. */
+  popular: boolean[];
 }) {
   const headingId = useId();
   if (comparison.rows.length === 0 || comparison.columns.length === 0) return null;
@@ -331,7 +332,7 @@ function Comparison({
                     scope="col"
                     className={cx(
                       "px-4 py-5 text-center text-[16px] font-bold text-rpk-ink",
-                      index === popularIndex && "bg-rpk-signal-soft/45",
+                      popular[index] && "bg-rpk-signal-soft/45",
                     )}
                   >
                     {column}
@@ -353,7 +354,7 @@ function Comparison({
                       key={index}
                       className={cx(
                         "px-4 py-4 text-center text-[15px] leading-[1.4] text-rpk-ink",
-                        index === popularIndex && "bg-rpk-signal-soft/45",
+                        popular[index] && "bg-rpk-signal-soft/45",
                       )}
                     >
                       {typeof value === "boolean" ? (
@@ -416,7 +417,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
   );
 }
 
-/** Plans plus their comparison table; the comparison highlights the popular column. */
+/** Plans plus their comparison table; the comparison highlights every popular column. */
 function PlansAndComparison({
   plans,
   comparison,
@@ -426,12 +427,15 @@ function PlansAndComparison({
   comparison: ReturnType<typeof usePricingModel>["comparison"];
   copy: PricingCopy;
 }) {
-  const popularIndex =
-    comparison.columns.length === plans.length ? plans.findIndex((plan) => plan.popular) : -1;
+  // Columns follow the plans' order; when they do not line up (built-in table), no shading.
+  const popular =
+    comparison.columns.length === plans.length
+      ? plans.map((plan) => plan.popular)
+      : comparison.columns.map(() => false);
   return (
     <>
       <PlanList plans={plans} copy={copy} />
-      <Comparison comparison={comparison} copy={copy} popularIndex={popularIndex} />
+      <Comparison comparison={comparison} copy={copy} popular={popular} />
     </>
   );
 }

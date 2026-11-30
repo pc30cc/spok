@@ -454,6 +454,24 @@ for (const template of ["open", "thread"] as const) {
       expect(container.textContent).not.toContain("Human + AI");
     });
 
+    it("shows no built-in example plans when the AI switch hides every synced plan", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: syncedPlans([
+          syncedPlan("ai-start", "human_ai", 49),
+          syncedPlan("ai-pro", "human_ai", 99, true),
+        ]),
+        tweak: (settings) => {
+          settings.aiMarketing.enabled = false;
+        },
+      });
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect(container.textContent).not.toContain("Plan ai-start");
+      expect(container.querySelector("table")).toBeNull();
+      // The built-in example plans (Free / Pro / Enterprise) are not shown instead.
+      expect(container.querySelectorAll("article")).toHaveLength(0);
+      expect(container.textContent).not.toMatch(/\$\d/);
+    });
+
     it("compares the visitor's plan by price across tabs, without switching tab", () => {
       state.currentSlug = "h-pro";
       const { container } = renderRoute(pricingEntry, "en", template, {
@@ -513,3 +531,168 @@ for (const template of ["open", "thread"] as const) {
     });
   });
 }
+
+describe("pricing comparison (thread template)", () => {
+  beforeAll(async () => {
+    await loadRespokTemplate("thread");
+  });
+
+  it("shades every popular column, not only the first", () => {
+    const { container } = renderRoute(pricingEntry, "en", "thread", {
+      remotePlans: syncedPlans([
+        syncedPlan("h-free", "human", 0),
+        syncedPlan("h-pro", "human", 29, true),
+        syncedPlan("h-team", "human", 59, true),
+      ]),
+    });
+    const shaded = [...container.querySelectorAll("table thead th")].map((th) =>
+      th.className.includes("bg-rpk-signal-soft"),
+    );
+    expect(shaded).toEqual([false, false, true, true]);
+  });
+});
+
+/* ─── Persian pricing page: the same tabs with Persian labels ───────────── */
+
+describe("pricing tabs (Persian page)", () => {
+  afterEach(() => {
+    cleanup();
+    state.currentSlug = null;
+  });
+
+  /** Persian cards have no id; find the card by the plan name (slug here). */
+  function faCard(container: HTMLElement, slug: string): string {
+    const heading = [...container.querySelectorAll("h3")].find(
+      (h) => h.textContent?.trim() === slug,
+    );
+    return heading?.closest(".rounded-2xl")?.textContent ?? "";
+  }
+
+  it("server-renders both panels with Persian labels; the default tab comes from settings", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", { remotePlans: BOTH_TABS });
+    const tabs = [...container.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      "پشتیبانی انسانی",
+      "انسان + هوش مصنوعی",
+    ]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    const panels = [...container.querySelectorAll('[role="tabpanel"]')] as HTMLElement[];
+    expect(panels).toHaveLength(2);
+    for (const [i, tab] of tabs.entries()) {
+      const panel = container.querySelector(`#${tab.getAttribute("aria-controls")}`);
+      expect(panel?.getAttribute("aria-labelledby")).toBe(tab.id);
+      expect(panel?.hasAttribute("hidden")).toBe(i === 0);
+    }
+    const [human, ai] = panels as [HTMLElement, HTMLElement];
+    expect(human.textContent).toContain("h-pro");
+    expect(human.textContent).not.toContain("ai-pro");
+    expect(ai.textContent).toContain("ai-pro");
+    expect(ai.querySelectorAll("table thead th")).toHaveLength(3);
+    expect(human.textContent?.match(/پیشنهادی/g)).toHaveLength(1);
+  });
+
+  it("follows plans.defaultTab and ?plans=", () => {
+    const human = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: BOTH_TABS,
+      tweak: (settings) => {
+        settings.plans.defaultTab = "human";
+      },
+    }).container;
+    expect(human.querySelector("#pricing-panel-human")?.hasAttribute("hidden")).toBe(false);
+    expect(human.querySelector("#pricing-panel-human_ai")?.hasAttribute("hidden")).toBe(true);
+    const ai = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: BOTH_TABS,
+      search: { plans: "ai" },
+      tweak: (settings) => {
+        settings.plans.defaultTab = "human";
+      },
+    }).container;
+    expect(ai.querySelector("#pricing-panel-human_ai")?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("hides the Human + AI tab and its plans when AI is switched off", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: BOTH_TABS,
+      tweak: (settings) => {
+        settings.aiMarketing.enabled = false;
+      },
+    });
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.textContent).toContain("h-pro");
+    expect(container.textContent).not.toContain("ai-start");
+    expect(container.textContent).not.toContain("انسان + هوش مصنوعی");
+  });
+
+  it("shows no built-in example plans when the AI switch hides every synced plan", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: syncedPlans([syncedPlan("ai-start", "human_ai", 49)]),
+      tweak: (settings) => {
+        settings.aiMarketing.enabled = false;
+      },
+    });
+    expect(container.textContent).not.toContain("ai-start");
+    expect(container.textContent).not.toContain("حرفه‌ای");
+    expect(container.querySelector("table")).toBeNull();
+  });
+
+  it("shows one list without tabs when a tab has no plans", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: syncedPlans([
+        syncedPlan("h-free", "human", 0),
+        syncedPlan("h-pro", "human", 29, true),
+      ]),
+    });
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(container.textContent).toContain("h-pro");
+  });
+
+  it("decides the logged-in buttons by price, not list position", () => {
+    state.currentSlug = "h-pro";
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      // sort_order puts the Human + AI plan first; it is still an upgrade (pricier).
+      remotePlans: syncedPlans([
+        syncedPlan("ai-start", "human_ai", 49),
+        syncedPlan("h-free", "human", 0),
+        syncedPlan("h-pro", "human", 29),
+        syncedPlan("h-cheap", "human", 9),
+      ]),
+    });
+    // Default tab stays human_ai although the visitor's plan is in the other tab.
+    expect(container.querySelector("#pricing-panel-human_ai")?.hasAttribute("hidden")).toBe(false);
+    expect(faCard(container, "ai-start")).toContain("ارتقاء پلن");
+    expect(faCard(container, "h-pro")).toContain("پلن فعلی شما");
+    expect(faCard(container, "h-free")).toContain("در دسترس نیست");
+    expect(faCard(container, "h-cheap")).toContain("در دسترس نیست");
+  });
+
+  it("switches tabs on click and keeps other URL parameters", () => {
+    // framer-motion's whileInView needs IntersectionObserver, which jsdom lacks.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    window.history.replaceState(null, "", "/pricing?utm_source=mail");
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: BOTH_TABS,
+      client: true,
+    });
+    const human = container.querySelector("#pricing-tab-human") as HTMLElement;
+    act(() => {
+      fireEvent.click(human);
+    });
+    expect(human.getAttribute("aria-selected")).toBe("true");
+    expect(container.querySelector("#pricing-panel-human_ai")?.hasAttribute("hidden")).toBe(true);
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("plans")).toBe("human");
+    expect(params.get("utm_source")).toBe("mail");
+    window.history.replaceState(null, "", "/");
+    vi.unstubAllGlobals();
+  });
+});
