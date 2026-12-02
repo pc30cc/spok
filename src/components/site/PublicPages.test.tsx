@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, it, expect, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentType, ReactNode } from "react";
@@ -122,6 +123,14 @@ const routes = [
 
 type RouteEntry = (typeof routes)[number];
 
+/** Root of the last `hydrate` render, unmounted after each test that hydrates. */
+let hydrated: Root | null = null;
+function unmountHydrated() {
+  const root = hydrated;
+  hydrated = null;
+  if (root) act(() => root.unmount());
+}
+
 /** Server-renders one public route component with the test fixtures. */
 function renderRoute(
   [path, route]: RouteEntry,
@@ -133,6 +142,13 @@ function renderRoute(
     tweak?: (settings: SiteSettings) => void;
     /** Mount in the DOM (testing-library) instead of rendering server HTML. */
     client?: boolean;
+    /** Render server HTML, then hydrate it in the DOM (checks for hydration mismatches). */
+    hydrate?: boolean;
+    /**
+     * With `hydrate`: change the settings after the server render and before hydrating, so a
+     * test can plant a server/client difference and prove the mismatch check catches it.
+     */
+    beforeHydrate?: (settings: SiteSettings) => void;
     /** Keep <script> tags (JSON-LD) in the server HTML; they are stripped by default. */
     keepScripts?: boolean;
   } = {},
@@ -215,6 +231,32 @@ function renderRoute(
     </QueryClientProvider>
   );
   if (options.client) return { container: render(tree).container, post };
+  if (options.hydrate) {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(tree);
+    document.body.appendChild(host);
+    options.beforeHydrate?.(settings);
+    // Text and structure mismatches reach onRecoverableError, but React 19 only logs an
+    // attribute mismatch (href, aria-*, hidden) with console.error and keeps the server's
+    // value, so collect those logs too.
+    const hydrationErrors: unknown[] = [];
+    const consoleError = console.error;
+    const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      const message = args.map((arg) => String(arg)).join(" ");
+      if (/hydrat|didn't match/i.test(message)) hydrationErrors.push(message);
+      else consoleError(...args);
+    });
+    try {
+      act(() => {
+        hydrated = hydrateRoot(host, tree, {
+          onRecoverableError: (error) => hydrationErrors.push(error),
+        });
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    return { container: host, post, hydrationErrors };
+  }
   const html = renderToStaticMarkup(tree);
   const container = document.createElement("div");
   container.innerHTML = html;
@@ -390,7 +432,9 @@ for (const template of ["open", "thread"] as const) {
       // Both panels are in the HTML, each with only its own plans and comparison.
       const [human, ai] = panels as [HTMLElement, HTMLElement];
       expect(human.textContent).toContain("Plan h-pro");
-      expect(human.textContent).not.toContain("Plan ai-pro");
+      // Its cards only (the "Bigger team?" pointer may name a Human + AI plan).
+      const humanCards = [...human.querySelectorAll("article")].map((a) => a.textContent).join();
+      expect(humanCards).not.toContain("Plan ai-pro");
       expect(ai.textContent).toContain("Plan ai-pro");
       expect(ai.textContent).not.toContain("Plan h-free");
       expect(ai.querySelectorAll("table thead th")).toHaveLength(3);
@@ -774,7 +818,9 @@ describe("pricing tabs (Persian page)", () => {
     }
     const [human, ai] = panels as [HTMLElement, HTMLElement];
     expect(human.textContent).toContain("h-pro");
-    expect(human.textContent).not.toContain("ai-pro");
+    // Its cards only (the "Bigger team?" pointer may name a Human + AI plan).
+    const humanCards = [...human.querySelectorAll("h3")].map((h) => h.textContent).join();
+    expect(humanCards).not.toContain("ai-pro");
     expect(ai.textContent).toContain("ai-pro");
     expect(ai.querySelectorAll("table thead th")).toHaveLength(3);
     expect(human.textContent?.match(/پیشنهادی/g)).toHaveLength(1);
@@ -884,6 +930,336 @@ describe("pricing tabs (Persian page)", () => {
     expect(params.get("utm_source")).toBe("mail");
     window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
+  });
+});
+
+/* ─── Free-trial banner and the "Bigger team?" pointer ──────────────────── */
+
+const SIGNUP_URL = "https://app.example.test/signup";
+
+/** Both tabs, with a Human + AI plan pricier than every Human plan and unlimited operators. */
+function withBusiness(trialDays: number | null | undefined): RemotePlans {
+  const business: PublicPlan = {
+    ...syncedPlan("ai-top", "human_ai", 199),
+    name: "تجاری",
+    nameEn: "Business",
+    unlimitedOperators: true,
+  };
+  return {
+    ...syncedPlans([...BOTH_TABS.plans, business]),
+    signupTrialDays: trialDays,
+  };
+}
+
+/** Stubs what jsdom lacks for the client renders: IntersectionObserver and scrollIntoView. */
+function stubBrowser() {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    },
+  );
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  return scroll;
+}
+
+for (const template of ["open", "thread"] as const) {
+  describe(`free trial and bigger-team pointer (${template} template)`, () => {
+    beforeAll(async () => {
+      await loadRespokTemplate(template);
+    });
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllGlobals();
+    });
+
+    it("server-renders the trial banner in the Human + AI panel, above its cards", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBusiness(7),
+        tweak: withSignup,
+      });
+      const ai = container.querySelector("#plans-panel-ai") as HTMLElement;
+      const human = container.querySelector("#plans-panel-human") as HTMLElement;
+      const banner = ai.querySelector("aside") as HTMLElement;
+      expect(banner).not.toBeNull();
+      expect(banner.textContent).toContain("Try everything free for 7 days");
+      expect(banner.textContent).toContain("Starts the moment you sign up, no payment");
+      const title = banner.querySelector(`#${CSS.escape(banner.getAttribute("aria-labelledby")!)}`);
+      expect(title?.textContent).toContain("Try everything free for 7 days");
+      const link = [...banner.querySelectorAll("a")].find((a) =>
+        a.textContent?.includes("Start free trial"),
+      );
+      expect(link?.getAttribute("href")).toBe(SIGNUP_URL);
+      // Above the cards: the banner comes before the first plan card in the panel.
+      const firstCard = ai.querySelector("article") as HTMLElement;
+      expect(banner.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(human.textContent).not.toContain("Try everything free");
+      expect(container.textContent).not.toContain("14 days");
+    });
+
+    it("shows the banner above the one list when there are no tabs", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: {
+          ...syncedPlans([syncedPlan("h-free", "human", 0), syncedPlan("h-pro", "human", 29)]),
+          signupTrialDays: 30,
+        },
+      });
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect(container.textContent).toContain("Try everything free for 30 days");
+      // No tabs: no pointer to another tab either.
+      expect(container.textContent).not.toContain("Bigger team?");
+    });
+
+    it("shows no banner unless the app reports a trial", () => {
+      for (const days of [null, undefined, 0, -3]) {
+        const { container } = renderRoute(pricingEntry, "en", template, {
+          remotePlans: withBusiness(days),
+        });
+        expect(container.textContent, String(days)).not.toContain("Try everything free");
+        expect(container.textContent, String(days)).not.toContain("Start free trial");
+      }
+      // The built-in example plans never carry it.
+      const { container } = renderRoute(pricingEntry, "en", template, { remotePlans: null });
+      expect(container.textContent).not.toContain("Try everything free");
+    });
+
+    it("points from the Human support cards to the priciest Human + AI plan", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBusiness(7),
+      });
+      const human = container.querySelector("#plans-panel-human") as HTMLElement;
+      const ai = container.querySelector("#plans-panel-ai") as HTMLElement;
+      expect(human.textContent).toContain(
+        "Bigger team? The Business plan, with unlimited operators, is in the Human + AI tab.",
+      );
+      const button = [...human.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === "See plan",
+      );
+      expect(button?.getAttribute("type")).toBe("button");
+      expect(button?.getAttribute("aria-controls")).toBe("plans-panel-ai");
+      const described = human.querySelector(
+        `#${CSS.escape(button!.getAttribute("aria-describedby")!)}`,
+      );
+      expect(described?.textContent).toContain("Bigger team?");
+      // Under the cards: after the last plan card of the panel.
+      const cards = human.querySelectorAll("article");
+      expect(
+        (cards[cards.length - 1] as HTMLElement).compareDocumentPosition(button!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(ai.textContent).not.toContain("Bigger team?");
+    });
+
+    it("chooses the plan by price and tab only, and names unlimited operators only when so", () => {
+      // The priciest Human + AI plan wins whatever its slug; operators are not unlimited here.
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: syncedPlans([
+          syncedPlan("free", "human", 0),
+          { ...syncedPlan("business", "human", 59), nameEn: "Team" },
+          { ...syncedPlan("x1", "human_ai", 89), nameEn: "Scale" },
+          { ...syncedPlan("x2", "human_ai", 49), nameEn: "Assist" },
+        ]),
+      });
+      expect(container.textContent).toContain(
+        "Bigger team? The Scale plan is in the Human + AI tab.",
+      );
+      // Nothing in the other tab costs more than every Human plan: no pointer.
+      const none = renderRoute(pricingEntry, "en", template, {
+        remotePlans: syncedPlans([
+          syncedPlan("h-free", "human", 0),
+          syncedPlan("h-top", "human", 299),
+          { ...syncedPlan("enterprise", "human_ai", 199), unlimitedOperators: true },
+        ]),
+      }).container;
+      expect(none.querySelector('[role="tablist"]')).not.toBeNull();
+      expect(none.textContent).not.toContain("Bigger team?");
+    });
+
+    it("See plan opens the Human + AI tab like a click, focuses it and scrolls to it", () => {
+      const scroll = stubBrowser();
+      window.history.replaceState(null, "", "/pricing?plans=human&utm_source=mail");
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBusiness(7),
+        search: { plans: "human" },
+        client: true,
+      });
+      const aiTab = container.querySelector("#plans-tab-ai") as HTMLElement;
+      expect(aiTab.getAttribute("aria-selected")).toBe("false");
+      const button = [...container.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === "See plan",
+      ) as HTMLElement;
+      act(() => {
+        fireEvent.click(button);
+      });
+      expect(aiTab.getAttribute("aria-selected")).toBe("true");
+      expect(container.querySelector("#plans-panel-ai")?.hasAttribute("hidden")).toBe(false);
+      expect(container.querySelector("#plans-panel-human")?.hasAttribute("hidden")).toBe(true);
+      expect(document.activeElement).toBe(aiTab);
+      expect(scroll).toHaveBeenCalled();
+      const params = new URLSearchParams(window.location.search);
+      expect(params.get("plans")).toBe("ai");
+      expect(params.get("utm_source")).toBe("mail");
+      expect(window.location.pathname).toBe("/pricing");
+      window.history.replaceState(null, "", "/");
+    });
+
+    it("hydrates the server HTML without a mismatch", () => {
+      stubBrowser();
+      const { container, hydrationErrors } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBusiness(7),
+        hydrate: true,
+      });
+      expect(hydrationErrors).toEqual([]);
+      expect(container.textContent).toContain("Try everything free for 7 days");
+      expect(container.textContent).toContain("Bigger team?");
+      unmountHydrated();
+    });
+
+    it("catches an attribute that differs between server and client", () => {
+      stubBrowser();
+      const { hydrationErrors } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withBusiness(7),
+        hydrate: true,
+        beforeHydrate: (settings) => {
+          settings.auth.signupUrl = "https://example.test/client-only-signup";
+        },
+      });
+      expect(hydrationErrors?.length).toBeGreaterThan(0);
+      unmountHydrated();
+    });
+  });
+}
+
+describe("free trial and bigger-team pointer (Persian page)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("server-renders the banner with Persian digits in the Human + AI panel", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBusiness(7),
+      tweak: withSignup,
+    });
+    const ai = container.querySelector("#pricing-panel-human_ai") as HTMLElement;
+    const human = container.querySelector("#pricing-panel-human") as HTMLElement;
+    const banner = ai.querySelector("aside") as HTMLElement;
+    expect(banner.textContent).toContain("۷ روز آزمایش رایگان با همهٔ امکانات");
+    expect(banner.textContent).toContain("بلافاصله بعد از ثبت‌نام، بدون پرداخت");
+    expect(banner.textContent).not.toMatch(/\d/);
+    const link = banner.querySelector("a");
+    expect(link?.textContent).toContain("شروع آزمایش رایگان");
+    expect(link?.getAttribute("href")).toBe(SIGNUP_URL);
+    expect(banner.getAttribute("aria-labelledby")).toBe("pricing-trial-title");
+    expect(
+      banner.compareDocumentPosition(ai.querySelector("h3") as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(human.textContent).not.toContain("آزمایش رایگان");
+    expect(container.querySelector(".site-theme")?.getAttribute("dir")).toBe("rtl");
+  });
+
+  it("shows the banner above the one list without tabs, and nothing without a trial", () => {
+    const single = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: {
+        ...syncedPlans([syncedPlan("h-free", "human", 0), syncedPlan("h-pro", "human", 29)]),
+        signupTrialDays: 14,
+      },
+    }).container;
+    expect(single.textContent).toContain("۱۴ روز آزمایش رایگان با همهٔ امکانات");
+    expect(single.textContent).not.toContain("تیم بزرگ‌تری دارید؟");
+    for (const days of [null, undefined, 0]) {
+      const { container } = renderRoute(pricingEntry, "fa", "open", {
+        remotePlans: withBusiness(days),
+      });
+      expect(container.textContent, String(days)).not.toContain("آزمایش رایگان");
+    }
+    const builtIn = renderRoute(pricingEntry, "fa", "open", { remotePlans: null }).container;
+    expect(builtIn.textContent).not.toContain("آزمایش رایگان");
+  });
+
+  it("points from the Human support panel to the priciest Human + AI plan", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBusiness(7),
+    });
+    const human = container.querySelector("#pricing-panel-human") as HTMLElement;
+    expect(human.textContent).toContain(
+      "تیم بزرگ‌تری دارید؟ پلن «تجاری» با اپراتور نامحدود در تب «انسان + هوش مصنوعی» است.",
+    );
+    const button = [...human.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("دیدن پلن"),
+    );
+    expect(button?.getAttribute("aria-controls")).toBe("pricing-panel-human_ai");
+    expect(container.querySelector("#pricing-panel-human_ai")?.textContent).not.toContain(
+      "تیم بزرگ‌تری",
+    );
+    // Not by slug: a cheaper plan named "business" in the Human + AI tab is never pointed at.
+    const none = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: syncedPlans([
+        syncedPlan("h-top", "human", 299),
+        { ...syncedPlan("business", "human_ai", 199), unlimitedOperators: true },
+      ]),
+    }).container;
+    expect(none.textContent).not.toContain("تیم بزرگ‌تری");
+  });
+
+  it("دیدن پلن switches to the Human + AI tab without a reload and focuses it", () => {
+    const scroll = stubBrowser();
+    window.history.replaceState(null, "", "/pricing?utm_source=mail");
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBusiness(7),
+      search: { plans: "human" },
+      client: true,
+    });
+    const aiTab = container.querySelector("#pricing-tab-human_ai") as HTMLElement;
+    const button = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("دیدن پلن"),
+    ) as HTMLElement;
+    act(() => {
+      fireEvent.click(button);
+    });
+    expect(aiTab.getAttribute("aria-selected")).toBe("true");
+    expect(container.querySelector("#pricing-panel-human_ai")?.hasAttribute("hidden")).toBe(false);
+    expect(container.querySelector("#pricing-panel-human")?.hasAttribute("hidden")).toBe(true);
+    expect(document.activeElement).toBe(aiTab);
+    expect(scroll).toHaveBeenCalled();
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("plans")).toBe("ai");
+    expect(params.get("utm_source")).toBe("mail");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("hydrates the server HTML without a mismatch", () => {
+    stubBrowser();
+    const { container, hydrationErrors } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBusiness(7),
+      hydrate: true,
+    });
+    expect(hydrationErrors).toEqual([]);
+    expect(container.textContent).toContain("۷ روز آزمایش رایگان");
+    expect(container.textContent).toContain("تیم بزرگ‌تری دارید؟");
+    unmountHydrated();
+  });
+
+  it("catches an attribute that differs between server and client", () => {
+    stubBrowser();
+    const { hydrationErrors } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withBusiness(7),
+      hydrate: true,
+      beforeHydrate: (settings) => {
+        settings.auth.signupUrl = "https://example.test/client-only-signup";
+      },
+    });
+    expect(hydrationErrors?.length).toBeGreaterThan(0);
+    unmountHydrated();
   });
 });
 

@@ -1,10 +1,10 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { useContent, type ContentFlags } from "../../content";
 import { getPricingContent } from "../../content/pricing";
 import { useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
-import { usePricingModel, type RespokPlan } from "../../shared/pricing";
+import { usePricingModel, type RespokPlan, type RespokUpsell } from "../../shared/pricing";
 import { Reveal } from "../../shared/Reveal";
 import { pricingJsonLd, withOverride } from "../../shared/structured";
 import type { PricingPageData } from "../../types";
@@ -12,6 +12,7 @@ import { CtaBubble } from "../blocks";
 import { OPEN_COPY } from "../copy";
 import {
   ActionLink,
+  BUBBLE,
   Badge,
   Card,
   ChapterHero,
@@ -36,6 +37,10 @@ export function PricingPage(data: PricingPageData) {
   const copy = useContent(pricingCopy);
   const model = usePricingModel(data);
   const { plans, comparison, currency, showYearly, period, setPeriod, yearlyBadge, tabs } = model;
+  // Free trial of a new sign-up: above the Human + AI plans, or above the one list without tabs.
+  const trial = model.trialDays ? (
+    <TrialBanner days={model.trialDays} href={model.trialHref} />
+  ) : null;
 
   return (
     <>
@@ -116,13 +121,20 @@ export function PricingPage(data: PricingPageData) {
             aria-labelledby={tab.tabId}
             hidden={tab.key !== model.activeTab}
           >
-            <PlanList plans={tab.plans} copy={copy} />
+            <PlanList
+              plans={tab.plans}
+              copy={copy}
+              lead={tab.key === "human_ai" ? trial : null}
+              trail={
+                tab.key === "human" && model.upsell ? <UpsellLine upsell={model.upsell} /> : null
+              }
+            />
             <Comparison comparison={tab.comparison} plans={tab.plans} copy={copy} />
           </div>
         ))
       ) : (
         <>
-          <PlanList plans={plans} copy={copy} />
+          <PlanList plans={plans} copy={copy} lead={trial} />
           <Comparison comparison={comparison} plans={plans} copy={copy} />
         </>
       )}
@@ -172,7 +184,7 @@ function PlanTabs({ model }: { model: ReturnType<typeof usePricingModel> }) {
             onClick={() => model.selectTab(tab.key)}
             onKeyDown={model.onTabKeyDown}
             className={cx(
-              "inline-flex h-11 items-center gap-2 rounded-[15px] rounded-br-[4px] px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
+              "inline-flex h-11 scroll-mt-28 items-center gap-2 rounded-[15px] rounded-br-[4px] px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
               active ? "bg-white text-rpk-ink" : "text-white/75 hover:text-white",
             )}
           >
@@ -191,13 +203,97 @@ function PlanTabs({ model }: { model: ReturnType<typeof usePricingModel> }) {
   );
 }
 
+/* ─── Free trial and the "Bigger team?" pointer ─────────────────────────── */
+
+/** The free-trial offer: a Signal bubble rising out of the Ink chapter above the cards. */
+function TrialBanner({ days, href }: { days: number; href: string }) {
+  const titleId = useId();
+  const trial = OPEN_COPY.pricing.trial;
+  return (
+    <aside aria-labelledby={titleId} className="relative mr-6 mb-6 md:mr-0 lg:mb-8">
+      <div
+        className={cx(
+          BUBBLE.lg,
+          "flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-rpk-signal p-6 text-rpk-ink shadow-rpk-panel sm:p-8",
+        )}
+      >
+        <div className="min-w-0 flex-[1_1_18rem]">
+          <p
+            id={titleId}
+            className="flex items-start gap-3 text-[22px] leading-[1.2] font-extrabold tracking-[-0.015em] text-balance sm:text-[26px]"
+          >
+            <Dot tone="ink" size={10} className="mt-[0.45em]" />
+            <span>{trial.title(days)}</span>
+          </p>
+          <p className="mt-2 ps-[22px] text-[15px] leading-[1.55] font-medium sm:text-[16px]">
+            {trial.body}
+          </p>
+        </div>
+        <ActionLink to={href} variant="ink" size="lg" className="w-full shrink-0 sm:w-auto">
+          {trial.cta}
+        </ActionLink>
+      </div>
+      <CornerDot size={16} tone="ink" />
+    </aside>
+  );
+}
+
+/** Under the Human support cards: the priciest Human + AI plan, one click away. */
+function UpsellLine({ upsell }: { upsell: RespokUpsell }) {
+  const textId = useId();
+  const copy = OPEN_COPY.pricing.upsell;
+  return (
+    <div
+      className={cx(
+        BUBBLE.md,
+        "mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-white p-5 shadow-rpk-card sm:p-6 lg:mt-10",
+      )}
+    >
+      <p
+        id={textId}
+        className="flex min-w-0 flex-[1_1_18rem] items-start gap-3 text-[16px] leading-[1.55] text-rpk-ink"
+      >
+        <Dot size={8} className="mt-[0.55em]" />
+        <span>{copy.line(upsell.planName, upsell.unlimitedOperators, upsell.tabLabel)}</span>
+      </p>
+      <button
+        type="button"
+        onClick={upsell.show}
+        aria-controls={upsell.panelId}
+        aria-describedby={textId}
+        className={cx(buttonClass("ink", "paper", "md"), "w-full shrink-0 sm:w-auto")}
+      >
+        <span>{copy.cta}</span>
+        <span
+          aria-hidden="true"
+          className="size-2 rounded-full bg-rpk-signal transition-transform duration-300 ease-rpk-pop group-hover/btn:scale-[1.35]"
+        />
+      </button>
+    </div>
+  );
+}
+
 /* ─── Plan list ─────────────────────────────────────────────────────────── */
 
-function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
+function PlanList({
+  plans,
+  copy,
+  lead,
+  trail,
+}: {
+  plans: RespokPlan[];
+  copy: PricingCopy;
+  /** Above the cards (the free-trial banner). */
+  lead?: ReactNode;
+  /** Under the cards (the "Bigger team?" pointer). */
+  trail?: ReactNode;
+}) {
   const titleId = useId();
   // Desktop columns follow the number of plans: never a lonely card on its own row.
   const n = plans.length;
   if (n === 0) return null;
+  // The banner and the pointer take the width of the cards.
+  const frame = n <= 1 ? "mx-auto max-w-[460px]" : n === 2 ? "mx-auto max-w-[920px]" : "";
   const grid =
     n <= 1
       ? "mx-auto max-w-[460px]"
@@ -216,6 +312,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
         {OPEN_COPY.pricing.plans}
       </h2>
       <Container className="relative -mt-16 sm:-mt-20">
+        {lead ? <div className={frame}>{lead}</div> : null}
         <ul className={cx("grid items-stretch gap-6 lg:gap-8", grid)}>
           {plans.map((plan, i) => (
             <li
@@ -233,6 +330,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
             </li>
           ))}
         </ul>
+        {trail ? <div className={frame}>{trail}</div> : null}
       </Container>
     </section>
   );

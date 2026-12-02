@@ -3,10 +3,12 @@ import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import {
   PRICING_GROUPS,
   PRICING_GROUP_LABELS_EN,
+  biggerPlanInOtherTab,
   comparisonForGroup,
   parseDefaultTab,
   parsePricingGroup,
   planCtaState,
+  planShownMonthlyPrice,
   planSortPrice,
   tabFromParam,
   tabToParam,
@@ -63,6 +65,21 @@ export interface RespokPlanTab {
   panelId: string;
   plans: RespokPlan[];
   comparison: RespokComparison;
+}
+
+/**
+ * Pointer from the "Human support" tab to the priciest "Human + AI" plan when that plan costs
+ * more (monthly, in the shown currency) than every Human plan. Chosen by price and tab only.
+ */
+export interface RespokUpsell {
+  planName: string;
+  unlimitedOperators: boolean;
+  /** Label of the tab the plan is in ("Human + AI"). */
+  tabLabel: string;
+  /** DOM id of that tab's panel (aria-controls of the button). */
+  panelId: string;
+  /** Opens that tab like a click on it, then moves focus to it and scrolls it into view. */
+  show: () => void;
 }
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -155,6 +172,9 @@ type PlanDraft = Omit<RespokPlan, "cta"> & {
   /** Tab of a plan synced from the app; the built-in plans have none. */
   group?: PricingGroup | undefined;
   sortPrice: number;
+  /** Monthly price in the shown currency (free 0, no price Infinity), for the upsell pointer. */
+  comparePrice: number;
+  unlimitedOperators: boolean;
 };
 
 /**
@@ -216,6 +236,8 @@ export function usePricingModel(data: PricingPageData) {
     // Compared with the visitor's current plan by its own price (Toman, else US dollars),
     // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
     sortPrice: planSortPrice(plan),
+    comparePrice: planShownMonthlyPrice(plan, currency === "USD" ? "USD" : "IRR"),
+    unlimitedOperators: plan.unlimitedOperators === true,
   });
 
   const base: PlanDraft[] = remote
@@ -231,6 +253,8 @@ export function usePricingModel(data: PricingPageData) {
           .filter((feature) => !feature.needs || flags[`${feature.needs}Enabled`])
           .map((feature) => feature.text),
         sortPrice: plan.usd === null ? Infinity : plan.usd.monthly,
+        comparePrice: plan.usd === null ? Infinity : plan.usd.monthly,
+        unlimitedOperators: false,
       }));
 
   // The visitor's plan is looked up among all synced plans, even one in a hidden tab, so
@@ -242,7 +266,7 @@ export function usePricingModel(data: PricingPageData) {
     : undefined;
   const loggedIn = !!current;
   const allPlans: (RespokPlan & { group?: PricingGroup | undefined })[] = base.map(
-    ({ sortPrice, ...plan }) => {
+    ({ sortPrice, comparePrice: _price, unlimitedOperators: _unlimited, ...plan }) => {
       const state = planCtaState({ slug: plan.slug, sortPrice }, current);
       // "Contact sales" only for a plan without a price in the shown currency, never by slug.
       const contactSales = plan.price.kind === "contact";
@@ -321,6 +345,32 @@ export function usePricingModel(data: PricingPageData) {
     writeTabParam(group);
   };
 
+  /** A tab picked from inside the page: selected like a click, then focused and scrolled to. */
+  const showTab = (group: PricingGroup) => {
+    selectTab(group);
+    const tab = document.getElementById(TAB_IDS[group].tabId);
+    if (!tab) return;
+    tab.focus({ preventScroll: true });
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    tab.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  };
+
+  // Only with tabs: the priciest Human + AI plan above every Human plan (by price, never slug).
+  const bigger = tabs.length > 0 ? biggerPlanInOtherTab(base) : undefined;
+  const upsell: RespokUpsell | undefined = bigger
+    ? {
+        planName: bigger.name,
+        unlimitedOperators: bigger.unlimitedOperators,
+        tabLabel: PRICING_GROUP_LABELS_EN.human_ai,
+        panelId: TAB_IDS.human_ai.panelId,
+        show: () => showTab("human_ai"),
+      }
+    : undefined;
+
+  // Free trial of a new sign-up, as the app reports it; never for the built-in example plans.
+  const days = data.remotePlans?.signupTrialDays;
+  const trialDays = remote && typeof days === "number" && days > 0 ? Math.floor(days) : null;
+
   /** Arrow keys (mirrored in RTL), Home and End move between the tabs and select them. */
   const onTabKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (tabs.length === 0 || !active) return;
@@ -352,6 +402,12 @@ export function usePricingModel(data: PricingPageData) {
     activeTab: active?.key,
     selectTab,
     onTabKeyDown,
+    /** Days of the free trial a new sign-up gets (from the app), or null: no trial banner. */
+    trialDays,
+    /** Where the trial banner's button leads: the page's "Start free" sign-up target. */
+    trialHref: auth.ctaUrl,
+    /** "Bigger team?" pointer under the Human support plans, or undefined. */
+    upsell,
     currency,
     showYearly,
     period: activePeriod,

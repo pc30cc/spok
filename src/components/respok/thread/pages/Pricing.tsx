@@ -1,15 +1,16 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { PricingPageData } from "../../types";
 import { getPricingContent } from "../../content/pricing";
 import { useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
-import { usePricingModel, type RespokPlan } from "../../shared/pricing";
+import { usePricingModel, type RespokPlan, type RespokUpsell } from "../../shared/pricing";
 import { Reveal } from "../../shared/Reveal";
 import { pricingJsonLd, withOverride } from "../../shared/structured";
 import { THREAD_COPY } from "../copy";
 import { SHAPE, actionClass, cx } from "../classes";
 import {
+  ActionButton,
   ActionLink,
   AnswerPill,
   CheckDot,
@@ -100,7 +101,7 @@ function PlanTabs({ model }: { model: ReturnType<typeof usePricingModel> }) {
             onClick={() => model.selectTab(tab.key)}
             onKeyDown={model.onTabKeyDown}
             className={cx(
-              "inline-flex h-11 items-center px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
+              "inline-flex h-11 scroll-mt-28 items-center px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-5",
               active
                 ? cx(SHAPE.question, "bg-rpk-ink text-white")
                 : "rounded-full text-rpk-ink hover:bg-white",
@@ -387,22 +388,99 @@ function Comparison({
   );
 }
 
-/** One tab's (or the whole page's) plan cards. */
-function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
+/** The free-trial offer: Respok's answer, a Signal card with the answer's tail corner. */
+function TrialBanner({ days, href }: { days: number; href: string }) {
+  const titleId = useId();
+  const trial = THREAD_COPY.pricing.trial;
+  return (
+    <aside
+      aria-labelledby={titleId}
+      className={cx(
+        SHAPE.answerCard,
+        "flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-rpk-signal p-6 text-rpk-ink shadow-rpk-card sm:p-8",
+      )}
+    >
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <p
+          id={titleId}
+          className="text-[22px] leading-[1.25] font-extrabold tracking-[-0.015em] text-balance sm:text-[26px]"
+        >
+          {trial.title(days)}
+        </p>
+        <p className="mt-2 text-[15px] leading-[1.5] font-medium sm:text-[16px]">{trial.body}</p>
+      </div>
+      <ActionLink href={href} variant="secondary" size="lg" arrow className="w-full sm:w-auto">
+        {trial.cta}
+      </ActionLink>
+    </aside>
+  );
+}
+
+/** Under the Human support cards: the priciest Human + AI plan, one click away. */
+function UpsellLine({ upsell }: { upsell: RespokUpsell }) {
+  const textId = useId();
+  const copy = THREAD_COPY.pricing.upsell;
+  return (
+    <div
+      className={cx(
+        SHAPE.questionSoft,
+        "flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-white p-5 ring-1 ring-rpk-mist ring-inset sm:p-6",
+      )}
+    >
+      <p
+        id={textId}
+        className="min-w-0 flex-[1_1_18rem] text-[16px] leading-[1.5] font-medium text-rpk-ink"
+      >
+        {copy.line(upsell.planName, upsell.unlimitedOperators, upsell.tabLabel)}
+      </p>
+      <ActionButton
+        variant="secondary"
+        arrow
+        onClick={upsell.show}
+        aria-controls={upsell.panelId}
+        aria-describedby={textId}
+        className="w-full sm:w-auto"
+      >
+        {copy.cta}
+      </ActionButton>
+    </div>
+  );
+}
+
+/** One tab's (or the whole page's) plan cards, with the trial banner above and the pointer under. */
+function PlanList({
+  plans,
+  copy,
+  lead,
+  trail,
+}: {
+  plans: RespokPlan[];
+  copy: PricingCopy;
+  lead?: ReactNode;
+  trail?: ReactNode;
+}) {
   const count = plans.length;
   if (count === 0) return null;
+  // The banner and the pointer take the width of the cards.
+  const width = cx(
+    "mx-auto",
+    count === 1 && "max-w-md",
+    count === 2 && "max-w-4xl",
+    count === 3 && "max-w-xl lg:max-w-none",
+  );
   return (
     <section
       aria-label={THREAD_COPY.pricing.plansLabel}
       className="bg-rpk-paper py-14 sm:py-16 lg:py-20"
     >
       <Container>
+        {lead ? <div className={cx(width, "mb-6 sm:mb-8")}>{lead}</div> : null}
         <ul
           className={cx(
-            "mx-auto grid gap-6",
-            count === 1 && "max-w-md",
-            count === 2 && "max-w-4xl md:grid-cols-2",
-            count === 3 && "max-w-xl lg:max-w-none lg:grid-cols-3",
+            width,
+            "grid gap-6",
+            count === 2 && "md:grid-cols-2",
+            count === 3 && "lg:grid-cols-3",
             count >= 4 && "md:grid-cols-2 lg:grid-cols-4 lg:gap-5",
           )}
         >
@@ -412,6 +490,7 @@ function PlanList({ plans, copy }: { plans: RespokPlan[]; copy: PricingCopy }) {
             </Reveal>
           ))}
         </ul>
+        {trail ? <div className={cx(width, "mt-8 sm:mt-10")}>{trail}</div> : null}
       </Container>
     </section>
   );
@@ -422,10 +501,14 @@ function PlansAndComparison({
   plans,
   comparison,
   copy,
+  lead,
+  trail,
 }: {
   plans: RespokPlan[];
   comparison: ReturnType<typeof usePricingModel>["comparison"];
   copy: PricingCopy;
+  lead?: ReactNode;
+  trail?: ReactNode;
 }) {
   // Columns follow the plans' order; when they do not line up (built-in table), no shading.
   const popular =
@@ -434,7 +517,7 @@ function PlansAndComparison({
       : comparison.columns.map(() => false);
   return (
     <>
-      <PlanList plans={plans} copy={copy} />
+      <PlanList plans={plans} copy={copy} lead={lead} trail={trail} />
       <Comparison comparison={comparison} copy={copy} popular={popular} />
     </>
   );
@@ -447,6 +530,10 @@ export function PricingPage(data: PricingPageData) {
   const model = usePricingModel(data);
   const { tabs } = model;
   const questionsId = useId();
+  // Free trial of a new sign-up: above the Human + AI plans, or above the one list without tabs.
+  const trial = model.trialDays ? (
+    <TrialBanner days={model.trialDays} href={model.trialHref} />
+  ) : null;
 
   return (
     <>
@@ -495,11 +582,24 @@ export function PricingPage(data: PricingPageData) {
             aria-labelledby={tab.tabId}
             hidden={tab.key !== model.activeTab}
           >
-            <PlansAndComparison plans={tab.plans} comparison={tab.comparison} copy={copy} />
+            <PlansAndComparison
+              plans={tab.plans}
+              comparison={tab.comparison}
+              copy={copy}
+              lead={tab.key === "human_ai" ? trial : null}
+              trail={
+                tab.key === "human" && model.upsell ? <UpsellLine upsell={model.upsell} /> : null
+              }
+            />
           </div>
         ))
       ) : (
-        <PlansAndComparison plans={model.plans} comparison={model.comparison} copy={copy} />
+        <PlansAndComparison
+          plans={model.plans}
+          comparison={model.comparison}
+          copy={copy}
+          lead={trial}
+        />
       )}
 
       <section aria-labelledby={questionsId} className="bg-rpk-paper py-16 sm:py-20">

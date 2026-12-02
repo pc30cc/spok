@@ -73,6 +73,16 @@ export const THREAD_COPY = {
     limitsLabel: "Limits",
     featureCount: (n: number) => `${n} more`,
     compareQuestion: "How do the plans compare?",
+    trial: {
+      title: (days: number) => `Try everything free for ${days} ${days === 1 ? "day" : "days"}`,
+      body: "Starts the moment you sign up, no payment",
+      cta: "Start free trial",
+    },
+    upsell: {
+      line: (plan: string, unlimited: boolean, tab: string) =>
+        `Bigger team? The ${plan} plan${unlimited ? ", with unlimited operators," : ""} is in the ${tab} tab.`,
+      cta: "See plan",
+    },
   },
   catalog: {
     jump: "Jump to a category",
