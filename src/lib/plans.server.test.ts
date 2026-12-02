@@ -241,3 +241,63 @@ describe("the sign-up free trial and unlimited operators", () => {
     expect(result?.plans.map((p) => p.unlimitedOperators)).toEqual([false, true, false]);
   });
 });
+
+describe("the monthly AI credit (ai_credit)", () => {
+  it("reads irr as Toman, keeps usd and conversations, and leaves ai_credits_per_month hidden", async () => {
+    stubPlans([
+      { slug: "free", name: "Free", sort_order: 0, is_free: true, ai_credit: null },
+      {
+        slug: "startup-ai",
+        name: "Startup AI",
+        sort_order: 1,
+        pricing_group: "human_ai",
+        limits: { max_agents: 2, ai_credits_per_month: 5000 },
+        ai_credit: { irr: 1_500_000, usd: 2.04, conversations: 300 },
+      },
+      {
+        slug: "pro-ai",
+        name: "Pro AI",
+        sort_order: 2,
+        pricing_group: "human_ai",
+        ai_credit: { irr: 5_000_000, usd: null, conversations: 1000 },
+      },
+      // Older API without the field.
+      { slug: "h", name: "H", sort_order: 3 },
+    ]);
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => p.aiCredit)).toEqual([
+      null,
+      { toman: 150_000, usd: 2.04, conversations: 300 },
+      { toman: 500_000, usd: null, conversations: 1000 },
+      null,
+    ]);
+    // The page builds the row in its own currency; the legacy limit stays hidden everywhere.
+    const labels = [
+      ...(result?.plans.flatMap((p) => p.limits.map((l) => l.label)) ?? []),
+      ...(result?.comparison.rows.map((r) => r.label) ?? []),
+      ...Object.values(result?.comparisons ?? {}).flatMap((t) => t.rows.map((r) => r.label)),
+    ];
+    expect(labels).not.toContain("اعتبار هوش مصنوعی ماهانه");
+  });
+
+  it("reads a missing, zero or broken irr as no credit, and a broken usd or estimate as null", async () => {
+    stubPlans([
+      { slug: "a", name: "A", sort_order: 0, ai_credit: { irr: 0, usd: 0, conversations: 0 } },
+      { slug: "b", name: "B", sort_order: 1, ai_credit: { usd: 2, conversations: 300 } },
+      { slug: "c", name: "C", sort_order: 2, ai_credit: "1500000" },
+      {
+        slug: "d",
+        name: "D",
+        sort_order: 3,
+        ai_credit: { irr: 4_500_000, usd: "x", conversations: -5 },
+      },
+    ]);
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => p.aiCredit)).toEqual([
+      null,
+      null,
+      null,
+      { toman: 450_000, usd: null, conversations: null },
+    ]);
+  });
+});

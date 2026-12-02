@@ -3,6 +3,7 @@ import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import {
   PRICING_GROUPS,
   PRICING_GROUP_LABELS_EN,
+  aiCreditUsdShown,
   biggerPlanInOtherTab,
   comparisonForGroup,
   parseDefaultTab,
@@ -12,6 +13,8 @@ import {
   planSortPrice,
   tabFromParam,
   tabToParam,
+  withAiCreditLimit,
+  withComparisonLimitRow,
   type PricingGroup,
   type PublicPlan,
 } from "@/lib/plans";
@@ -82,6 +85,13 @@ export interface RespokUpsell {
   show: () => void;
 }
 
+/** Each template's words for the plan's monthly AI credit row (its copy.ts). */
+export interface AiCreditCopy {
+  label: string;
+  /** "$2 (about 900 conversations)"; `conversations` is null when the app sent no estimate. */
+  value: (amount: string, conversations: string | null) => string;
+}
+
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -116,6 +126,27 @@ function priceOf(plan: PublicPlan, period: BillingPeriod, currency: "USD" | "Tom
         ? `Billed ${format(total)}${currency === "USD" ? "" : " Toman"} yearly`
         : "",
   };
+}
+
+/**
+ * The plan's monthly AI credit in the page's currency ("$2", "150,000 Toman") with the app's
+ * estimate of conversations, or null: no credit, or no amount in that currency (usd unknown).
+ */
+function aiCreditValue(
+  plan: PublicPlan,
+  currency: "USD" | "Toman",
+  copy: AiCreditCopy,
+): string | null {
+  const credit = plan.aiCredit;
+  if (!credit) return null;
+  const amount =
+    currency === "USD"
+      ? credit.usd
+        ? formatUsd(aiCreditUsdShown(credit.usd))
+        : null
+      : `${plain.format(credit.toman)} Toman`;
+  if (!amount) return null;
+  return copy.value(amount, credit.conversations ? plain.format(credit.conversations) : null);
 }
 
 function staticPrice(plan: (typeof STATIC_PLANS)[number], period: BillingPeriod): RespokPrice {
@@ -189,8 +220,11 @@ type PlanDraft = Omit<RespokPlan, "cta"> & {
  * the app). Tabs are shown only when both have a visible plan; with AI switched off the
  * "Human + AI" plans are hidden entirely. The first tab shown is ?plans=human|ai, else
  * settings.plans.defaultTab.
+ *
+ * A plan with a monthly AI credit (ai_credit in the app) gets one more limit row, in the
+ * page's currency with the estimated conversations, and so does its tab's comparison table.
  */
-export function usePricingModel(data: PricingPageData) {
+export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCopy) {
   const { settings, t, callEnabled, aiEnabled } = useRespok();
   const auth = useRespokAuth();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
@@ -219,26 +253,37 @@ export function usePricingModel(data: PricingPageData) {
   const currency: "USD" | "Toman" =
     paid.length === 0 || paid.every((p) => !!p.usdMonthly) ? "USD" : "Toman";
 
-  const fromRemote = (plan: PublicPlan & { group: PricingGroup }): PlanDraft => ({
-    slug: plan.slug,
-    name: plan.nameEn || t(plan.name),
-    // A description naming Bale is dropped (gating.ts, withoutBale), like its features.
-    description: withoutBale(plan.descriptionEn || t(plan.description)),
-    popular: plan.popular,
-    price: priceOf(plan, activePeriod, currency),
-    limits: plan.limits
-      .filter((limit) => keep(limit.label, t(limit.label)))
-      .map((limit) => ({ label: t(limit.label), value: t(limit.value) })),
-    features: plan.features
-      .filter((feature) => keep(feature, t(feature)))
-      .map((feature) => t(feature)),
-    group: plan.group,
-    // Compared with the visitor's current plan by its own price (Toman, else US dollars),
-    // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
-    sortPrice: planSortPrice(plan),
-    comparePrice: planShownMonthlyPrice(plan, currency === "USD" ? "USD" : "IRR"),
-    unlimitedOperators: plan.unlimitedOperators === true,
-  });
+  /** The AI credit of a plan as the page shows it, or null (also when AI text is not allowed). */
+  const creditOf = (plan: PublicPlan): string | null =>
+    keep(aiCreditCopy.label) ? aiCreditValue(plan, currency, aiCreditCopy) : null;
+
+  const fromRemote = (plan: PublicPlan & { group: PricingGroup }): PlanDraft => {
+    const credit = creditOf(plan);
+    return {
+      slug: plan.slug,
+      name: plan.nameEn || t(plan.name),
+      // A description naming Bale is dropped (gating.ts, withoutBale), like its features.
+      description: withoutBale(plan.descriptionEn || t(plan.description)),
+      popular: plan.popular,
+      price: priceOf(plan, activePeriod, currency),
+      // The AI credit is the third row (after operators and conversations), as on the Persian page.
+      limits: withAiCreditLimit(
+        plan.limits
+          .filter((limit) => keep(limit.label, t(limit.label)))
+          .map((limit) => ({ label: t(limit.label), value: t(limit.value) })),
+        credit ? { label: aiCreditCopy.label, value: credit } : null,
+      ),
+      features: plan.features
+        .filter((feature) => keep(feature, t(feature)))
+        .map((feature) => t(feature)),
+      group: plan.group,
+      // Compared with the visitor's current plan by its own price (Toman, else US dollars),
+      // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
+      sortPrice: planSortPrice(plan),
+      comparePrice: planShownMonthlyPrice(plan, currency === "USD" ? "USD" : "IRR"),
+      unlimitedOperators: plan.unlimitedOperators === true,
+    };
+  };
 
   const base: PlanDraft[] = remote
     ? remote.map(fromRemote)
@@ -303,14 +348,16 @@ export function usePricingModel(data: PricingPageData) {
     const synced = data.remotePlans as NonNullable<PricingPageData["remotePlans"]>;
     const members = remoteAll.filter((plan) => plan.group === group);
     const source = comparisonForGroup(synced, group);
+    const rows = source.rows
+      .filter((row) => keep(row.label, t(row.label)))
+      .map((row) => ({
+        label: t(row.label),
+        values: row.values.map((v) => (typeof v === "string" ? t(v) : v)),
+      }));
     return {
       columns: members.map((p) => p.nameEn || t(p.name)),
-      rows: source.rows
-        .filter((row) => keep(row.label, t(row.label)))
-        .map((row) => ({
-          label: t(row.label),
-          values: row.values.map((v) => (typeof v === "string" ? t(v) : v)),
-        })),
+      // The AI credit row, third like on the cards, when any plan of the tab has one.
+      rows: withComparisonLimitRow(rows, aiCreditCopy.label, members.map(creditOf)),
     };
   };
 

@@ -1444,3 +1444,168 @@ describe("built-in plans and Bale (Persian page)", () => {
     expect(container.textContent).not.toMatch(/(?:اینستاگرام|واتس‌اپ)\s*(?:،|و)\s*بله/);
   });
 });
+
+/* ─── The monthly AI credit of the Human + AI plans ─────────────────────── */
+
+const FOUR_LIMITS_FA = [
+  { label: "تعداد اپراتور", value: "۳" },
+  { label: "گفتگوی ماهانه", value: "۱٬۰۰۰" },
+  { label: "تعداد مخاطب", value: "۵۰۰" },
+  { label: "تعداد دامنه", value: "۱" },
+];
+
+/** Both tabs; two Human + AI plans with a credit (one without its dollar amount), one without. */
+function withAiCredit(): RemotePlans {
+  return syncedPlans([
+    syncedPlan("h-free", "human", 0),
+    syncedPlan("h-pro", "human", 29, true),
+    {
+      ...syncedPlan("ai-start", "human_ai", 49),
+      limits: FOUR_LIMITS_FA,
+      aiCredit: { toman: 150_000, usd: 2.04, conversations: 300 },
+    },
+    {
+      ...syncedPlan("ai-pro", "human_ai", 99, true),
+      aiCredit: { toman: 500_000, usd: null, conversations: 1000 },
+    },
+    { ...syncedPlan("ai-none", "human_ai", 149), aiCredit: null },
+  ]);
+}
+
+/** [label, value] of each limit row of an English plan card. */
+function limitRowsOf(card: Element | null | undefined): [string, string][] {
+  return [...(card?.querySelectorAll("dl > div") ?? [])].map((row) => [
+    row.querySelector("dt")?.textContent?.trim() ?? "",
+    row.querySelector("dd")?.textContent?.trim() ?? "",
+  ]);
+}
+
+/** The English plan card (open: by heading id; thread: by its name). */
+function englishCard(container: HTMLElement, slug: string): Element | undefined {
+  return (
+    cardOf(container, slug) ??
+    [...container.querySelectorAll("article")].find(
+      (a) => a.querySelector("h2")?.textContent?.trim() === `Plan ${slug}`,
+    )
+  );
+}
+
+/** Value cells of one row of a comparison table, by its label (its first cell). */
+function comparisonRow(scope: Element, label: string): string[] | undefined {
+  const row = [...scope.querySelectorAll("table tbody tr")].find(
+    (tr) => tr.querySelector("th, td")?.textContent?.trim() === label,
+  );
+  return row
+    ? [...row.querySelectorAll("th, td")].slice(1).map((cell) => cell.textContent?.trim() ?? "")
+    : undefined;
+}
+
+for (const template of ["open", "thread"] as const) {
+  describe(`monthly AI credit (${template} template)`, () => {
+    beforeAll(async () => {
+      await loadRespokTemplate(template);
+    });
+
+    it("lists the credit in US dollars with the conversations, third among the limits", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withAiCredit(),
+      });
+      const start = limitRowsOf(englishCard(container, "ai-start"));
+      expect(start[2]).toEqual(["Monthly AI credit", "$2 (about 300 conversations)"]);
+      expect(start).toHaveLength(5);
+      // No dollar amount from the app, or no credit at all: no row.
+      for (const slug of ["ai-pro", "ai-none", "h-pro"])
+        expect(limitRowsOf(englishCard(container, slug)).map(([label]) => label)).not.toContain(
+          "Monthly AI credit",
+        );
+      // The Human + AI comparison gets the row; the Human support one does not.
+      const ai = container.querySelector("#plans-panel-ai") as HTMLElement;
+      const human = container.querySelector("#plans-panel-human") as HTMLElement;
+      expect(comparisonRow(ai, "Monthly AI credit")).toEqual([
+        "$2 (about 300 conversations)",
+        "—",
+        "—",
+      ]);
+      expect(comparisonRow(human, "Monthly AI credit")).toBeUndefined();
+      expect(container.textContent).not.toMatch(/[؀-ۿ]/);
+    });
+
+    it("shows the credit in Toman when the page shows Toman prices", () => {
+      const plans = withAiCredit();
+      // A paid plan without a dollar price: the whole page falls back to Toman.
+      plans.plans = plans.plans.map((p) =>
+        p.slug === "ai-none" ? { ...p, usdMonthly: null, usdYearly: null } : p,
+      );
+      const { container } = renderRoute(pricingEntry, "en", template, { remotePlans: plans });
+      expect(limitRowsOf(englishCard(container, "ai-start"))[2]).toEqual([
+        "Monthly AI credit",
+        "150,000 Toman (about 300 conversations)",
+      ]);
+      expect(limitRowsOf(englishCard(container, "ai-pro"))[0]).toEqual([
+        "Monthly AI credit",
+        "500,000 Toman (about 1,000 conversations)",
+      ]);
+    });
+
+    it("shows no credit when AI is switched off", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        remotePlans: withAiCredit(),
+        tweak: (settings) => {
+          settings.aiMarketing.enabled = false;
+        },
+      });
+      expect(container.textContent).toContain("Plan h-pro");
+      expect(container.textContent).not.toContain("AI credit");
+    });
+  });
+}
+
+describe("monthly AI credit (Persian page)", () => {
+  /** [label, value] of each visible limit row of a Persian plan card (by its name). */
+  function faLimitRows(container: HTMLElement, name: string): [string, string][] {
+    const heading = [...container.querySelectorAll("h3")].find(
+      (h) => h.textContent?.trim() === name,
+    );
+    const card = heading?.closest("div.rounded-2xl.shadow-card");
+    return [...(card?.querySelectorAll("ul li") ?? [])]
+      .filter((li) => li.querySelectorAll("span").length === 2)
+      .map((li) => {
+        const [label, value] = [...li.querySelectorAll("span")];
+        return [label?.textContent?.trim() ?? "", value?.textContent?.trim() ?? ""];
+      });
+  }
+
+  it("lists the credit in Toman with Persian digits, among the three rows shown", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withAiCredit(),
+    });
+    const start = faLimitRows(container, "ai-start");
+    // Only three limit rows are open before «مشاهده همه امکانات»; the credit is the third.
+    expect(start).toHaveLength(3);
+    expect(start[2]).toEqual(["اعتبار هوش مصنوعی ماهانه", "۱۵۰٬۰۰۰ تومان (حدود ۳۰۰ گفتگو)"]);
+    // The Persian page shows Toman, so a plan without a dollar amount still has its row.
+    expect(faLimitRows(container, "ai-pro")).toEqual([
+      ["اعتبار هوش مصنوعی ماهانه", "۵۰۰٬۰۰۰ تومان (حدود ۱٬۰۰۰ گفتگو)"],
+    ]);
+    expect(faLimitRows(container, "ai-none")).toEqual([]);
+    const ai = container.querySelector("#pricing-panel-human_ai") as HTMLElement;
+    const human = container.querySelector("#pricing-panel-human") as HTMLElement;
+    expect(comparisonRow(ai, "اعتبار هوش مصنوعی ماهانه")).toEqual([
+      "۱۵۰٬۰۰۰ تومان (حدود ۳۰۰ گفتگو)",
+      "۵۰۰٬۰۰۰ تومان (حدود ۱٬۰۰۰ گفتگو)",
+      "—",
+    ]);
+    expect(comparisonRow(human, "اعتبار هوش مصنوعی ماهانه")).toBeUndefined();
+  });
+
+  it("shows no credit when AI is switched off", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      remotePlans: withAiCredit(),
+      tweak: (settings) => {
+        settings.aiMarketing.enabled = false;
+      },
+    });
+    expect(container.textContent).toContain("h-pro");
+    expect(container.textContent).not.toContain("اعتبار هوش مصنوعی");
+  });
+});

@@ -19,6 +19,8 @@ import {
   planShownMonthlyPrice,
   planSortPrice,
   tabFromParam,
+  withAiCreditLimit,
+  withComparisonLimitRow,
   type PlansComparison,
   type PlansTabParam,
   type PricingGroup,
@@ -98,6 +100,22 @@ interface DisplayPlan {
 }
 
 const faNumber = new Intl.NumberFormat("fa-IR");
+
+/** برچسب ردیف اعتبار هوش مصنوعی ماهانه‌ی پلن در «محدودیت‌ها و سقف‌ها» و جدول مقایسه */
+const AI_CREDIT_LABEL = "اعتبار هوش مصنوعی ماهانه";
+
+/**
+ * اعتبار هوش مصنوعی ماهانه‌ی پلن به تومان با تخمین تعداد گفتگو، مثل «۱۵۰٬۰۰۰ تومان (حدود ۳۰۰
+ * گفتگو)»؛ null یعنی پلن اعتبار ندارد. ai_credits_per_month قدیمی همچنان پنهان است.
+ */
+function aiCreditText(plan: PublicPlan): string | null {
+  const credit = plan.aiCredit;
+  if (!credit) return null;
+  const amount = `${faNumber.format(credit.toman)} تومان`;
+  return credit.conversations
+    ? `${amount} (حدود ${faNumber.format(credit.conversations)} گفتگو)`
+    : amount;
+}
 
 /** قیمت تومانی ماهانه‌ی پلن‌های پیش‌فرض؛ سالانه = ۱۰ برابر ماهانه (مثل اپلیکیشن) */
 function staticPrice(
@@ -287,6 +305,7 @@ function mapRemotePlans(
     const isFree = plan.isFree || perMonth === 0;
     // بدون قیمت در این دوره: «تماس بگیرید» و «تماس با فروش»؛ هر پلن قیمت‌دار مثل بقیه، با هر slug
     const contactSales = !isFree && !perMonth;
+    const credit = aiCreditText(plan);
     return {
       note:
         period === "yearly" && !isFree && yearlyTotal
@@ -302,7 +321,10 @@ function mapRemotePlans(
       cta: isFree ? "شروع کنید" : contactSales ? "تماس با فروش" : "شروع رایگان",
       contactSales,
       popular: plan.popular,
-      limits: plan.limits,
+      limits: withAiCreditLimit(
+        plan.limits,
+        credit ? { label: AI_CREDIT_LABEL, value: credit } : null,
+      ),
       features: plan.features,
       group,
       // مقایسه با پلن فعلی کاربر با قیمت اصلی پلن (تومان، وگرنه دلار)
@@ -427,11 +449,18 @@ function PersianPricingPage() {
   const currentPlan = currentSlug
     ? (fromApp ? remoteAll : plans).find((p) => p.slug === currentSlug)
     : undefined;
-  const groupComparison = (group: PricingGroup): PlansComparison =>
-    filterComparison(
-      comparisonForGroup(remotePlans as NonNullable<typeof remotePlans>, group),
+  const groupComparison = (group: PricingGroup): PlansComparison => {
+    const synced = remotePlans as NonNullable<typeof remotePlans>;
+    const table = comparisonForGroup(synced, group);
+    // ردیف اعتبار هوش مصنوعی، بعد از محدودیت‌ها، وقتی حداقل یک پلن این تب اعتبار دارد
+    const credits = synced.plans
+      .filter((plan) => parsePricingGroup(plan.group) === group)
+      .map(aiCreditText);
+    return filterComparison(
+      { ...table, rows: withComparisonLimitRow(table.rows, AI_CREDIT_LABEL, credits) },
       mentions,
     );
+  };
   // بدون تب: یک جدول مثل قبل (جدول همگام‌شده، یا اگر خالی باشد جدول پیش‌فرض سایت)
   const singleComparison = groups[0] ? groupComparison(groups[0]) : undefined;
   const comparison: PlansComparison =

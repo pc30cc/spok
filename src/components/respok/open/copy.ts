@@ -77,6 +77,12 @@ export const OPEN_COPY = {
       body: "Starts the moment you sign up, no payment",
       cta: "Start free trial",
     },
+    /** The monthly AI credit row of a Human + AI plan's limits (and of the comparison). */
+    aiCredit: {
+      label: "Monthly AI credit",
+      value: (amount: string, conversations: string | null) =>
+        conversations ? `${amount} (about ${conversations} conversations)` : amount,
+    },
     upsell: {
       line: (plan: string, unlimited: boolean, tab: string) =>
         `Bigger team? The ${plan} plan${unlimited ? ", with unlimited operators," : ""} is in the ${tab} tab.`,

@@ -26,6 +26,82 @@ export interface PublicPlan {
   group: PricingGroup;
   /** تعداد اپراتور نامحدود (max_agents منفی در اپلیکیشن) */
   unlimitedOperators?: boolean | undefined;
+  /**
+   * اعتبار هوش مصنوعی ماهانه‌ی پلن (ai_credit در GET /api/plans اپلیکیشن)؛ null یا غایب یعنی
+   * پلن اعتبار هوش مصنوعی ندارد و ردیفی برایش نشان داده نمی‌شود.
+   */
+  aiCredit?: PlanAiCredit | null | undefined;
+}
+
+/**
+ * اعتبار هوش مصنوعی ماهانه: مبلغ به تومان (ریال اپ ÷ ۱۰)، به دلار (با نرخ کیف پول هوش مصنوعی
+ * اپ؛ null اگر اپ نرخ را نخواند) و تخمین تعداد گفتگو (null اگر اپ نفرستد).
+ */
+export interface PlanAiCredit {
+  toman: number;
+  usd: number | null;
+  conversations: number | null;
+}
+
+/** عدد متناهی و مثبت، وگرنه null */
+function positiveNumber(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * ai_credit پاسخ API ({ irr, usd, conversations } یا null): بدون مبلغ ریالی مثبت null (پلن
+ * اعتبار ندارد)؛ usd یا conversations نامعتبر فقط همان بخش را null می‌کند.
+ */
+export function parseAiCredit(value: unknown): PlanAiCredit | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const irr = positiveNumber(raw["irr"]);
+  if (irr === null) return null;
+  const usd = positiveNumber(raw["usd"]);
+  const conversations = positiveNumber(raw["conversations"]);
+  return {
+    toman: Math.round(irr / 10),
+    usd: usd === null ? null : Math.round(usd * 100) / 100,
+    conversations: conversations === null ? null : Math.round(conversations),
+  };
+}
+
+/** مبلغ دلاری نمایشی اعتبار: از ۱ دلار به بالا دلار کامل، کمتر از آن با دو رقم اعشار */
+export function aiCreditUsdShown(usd: number): number {
+  return usd >= 1 ? Math.round(usd) : Math.round(usd * 100) / 100;
+}
+
+/**
+ * ردیف اعتبار هوش مصنوعی در «محدودیت‌ها و سقف‌ها»ی کارت: سومین ردیف (بعد از تعداد اپراتور و
+ * گفتگوی ماهانه)، تا در کارت فارسی که فقط سه ردیف اول را باز نشان می‌دهد پیدا باشد؛ null یعنی
+ * ردیفی اضافه نمی‌شود.
+ */
+export const AI_CREDIT_LIMIT_POSITION = 2;
+export function withAiCreditLimit<T extends { label: string; value: string }>(
+  limits: readonly T[],
+  row: T | null,
+): T[] {
+  if (!row) return [...limits];
+  const at = Math.min(AI_CREDIT_LIMIT_POSITION, limits.length);
+  return [...limits.slice(0, at), row, ...limits.slice(at)];
+}
+
+/**
+ * ردیف «اعتبار هوش مصنوعی ماهانه» جدول مقایسه یک تب: فقط اگر حداقل یک پلن مقدار دارد (بقیه «—»)،
+ * در همان جایگاه کارت‌ها (سومین ردیف) ولی هرگز بعد از اولین ردیف امکانات بله/خیر.
+ */
+export function withComparisonLimitRow(
+  rows: PlansComparison["rows"],
+  label: string,
+  values: (string | null)[],
+): PlansComparison["rows"] {
+  if (!values.some((value) => value !== null)) return rows;
+  const row = { label, values: values.map((value) => value ?? "—") };
+  const features = rows.findIndex((r) => r.values.some((value) => typeof value === "boolean"));
+  const limits = features < 0 ? rows.length : features;
+  const at = Math.min(AI_CREDIT_LIMIT_POSITION, limits);
+  return [...rows.slice(0, at), row, ...rows.slice(at)];
 }
 
 /** دو تب صفحه قیمت‌گذاری: «پشتیبانی انسانی» و «انسان + هوش مصنوعی» */
