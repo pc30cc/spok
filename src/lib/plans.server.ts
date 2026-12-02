@@ -7,6 +7,7 @@ import {
   NOT_OFFERED_FEATURE_KEYS,
   PRICING_GROUPS,
   parsePricingGroup,
+  parseSignupTrialDays,
   planHasFeature,
   type PlansComparison,
   type PricingGroup,
@@ -90,7 +91,14 @@ function normalize(remote: RemotePlan, index: number): PublicPlan {
     // در loadRemotePlans از is_popular یا (API قدیمی) پلن میانی هر تب تعیین می‌شود
     popular: false,
     group: parsePricingGroup(remote.pricing_group),
+    unlimitedOperators: isUnlimited(limits["max_agents"]),
   };
+}
+
+/** سقف منفی در اپلیکیشن یعنی نامحدود (مثل limitText) */
+function isUnlimited(value: unknown): boolean {
+  const n = typeof value === "number" ? value : Number(value);
+  return value !== null && value !== undefined && Number.isFinite(n) && n < 0;
 }
 
 /** کلیدهای مرتب‌شده: ابتدا کلیدهای مهم، سپس بقیه کلیدهای شناخته‌شده */
@@ -173,7 +181,7 @@ export async function loadRemotePlans(): Promise<RemotePlans | null> {
     clearTimeout(timer);
     if (!res.ok) return null;
 
-    const body = (await res.json()) as { plans?: RemotePlan[] };
+    const body = (await res.json()) as { plans?: RemotePlan[]; signup_trial_days?: unknown };
     const remotes = (body.plans ?? []).filter((p) => p && (p.slug || p.name));
     if (remotes.length === 0) return null;
     remotes.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
@@ -184,6 +192,8 @@ export async function loadRemotePlans(): Promise<RemotePlans | null> {
       plans,
       comparison: buildComparison(remotes, plans),
       comparisons: buildGroupComparisons(remotes, plans),
+      // روزهای آزمایش رایگان ثبت‌نام تازه؛ غایب، نامعتبر یا ۰ = بدون بنر آزمایش رایگان
+      signupTrialDays: parseSignupTrialDays(body.signup_trial_days),
     };
   } catch (error) {
     console.error("loadRemotePlans failed:", error);

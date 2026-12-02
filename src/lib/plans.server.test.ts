@@ -205,3 +205,39 @@ describe("pricing tabs and the popular badge", () => {
     expect(result?.comparisons?.human.rows.some((r) => r.label === "تعداد مخاطب")).toBe(false);
   });
 });
+
+const stubBody = (body: Record<string, unknown>) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => body })),
+  );
+
+describe("the sign-up free trial and unlimited operators", () => {
+  const plans = [
+    { slug: "a", name: "A", sort_order: 0, limits: { max_agents: 3 } },
+    { slug: "b", name: "B", sort_order: 1, pricing_group: "human_ai", limits: { max_agents: -1 } },
+    { slug: "c", name: "C", sort_order: 2 },
+  ];
+
+  it("passes signup_trial_days on with the plans", async () => {
+    stubBody({ plans, signup_trial_days: 14 });
+    const result = await loadRemotePlans();
+    expect(result?.signupTrialDays).toBe(14);
+    expect(result?.plans).toHaveLength(3);
+  });
+
+  it("reads a missing, null, zero, negative or non-numeric value as no trial", async () => {
+    for (const value of [undefined, null, 0, -1, "14", "x", true]) {
+      stubBody(value === undefined ? { plans } : { plans, signup_trial_days: value });
+      const result = await loadRemotePlans();
+      expect(result?.signupTrialDays, String(value)).toBeNull();
+      expect(result?.plans).toHaveLength(3);
+    }
+  });
+
+  it("marks a plan whose max_agents is negative as unlimited operators", async () => {
+    stubBody({ plans });
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => p.unlimitedOperators)).toEqual([false, true, false]);
+  });
+});

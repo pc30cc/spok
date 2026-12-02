@@ -11,10 +11,12 @@ import { fetchPublicPlans } from "@/lib/plans.functions";
 import {
   PRICING_GROUPS,
   PRICING_GROUP_LABELS_FA,
+  biggerPlanInOtherTab,
   comparisonForGroup,
   parseDefaultTab,
   parsePricingGroup,
   planCtaState,
+  planShownMonthlyPrice,
   planSortPrice,
   tabFromParam,
   type PlansComparison,
@@ -86,6 +88,13 @@ interface DisplayPlan {
    * نمایشی: رایگان ۰ و ۰، قیمت اعلام‌نشده (تماس بگیرید) null.
    */
   toman: { monthly: number; yearly: number | null } | null;
+  /**
+   * قیمت ماهانه‌ی تومانی که صفحه نشان می‌دهد (رایگان ۰، بدون قیمت بی‌نهایت) برای راهنمای «تیم
+   * بزرگ‌تری دارید؟»؛ فقط پلن‌های همگام‌شده (پلن‌های پیش‌فرض تب ندارند).
+   */
+  comparePrice?: number | undefined;
+  /** تعداد اپراتور نامحدود (max_agents منفی در اپلیکیشن) */
+  unlimitedOperators?: boolean | undefined;
 }
 
 const faNumber = new Intl.NumberFormat("fa-IR");
@@ -298,6 +307,8 @@ function mapRemotePlans(
       group,
       // مقایسه با پلن فعلی کاربر با قیمت اصلی پلن (تومان، وگرنه دلار)
       sortPrice: isFree ? 0 : planSortPrice(plan),
+      comparePrice: isFree ? 0 : planShownMonthlyPrice(plan, "IRR"),
+      unlimitedOperators: plan.unlimitedOperators === true,
       toman: isFree
         ? { monthly: 0, yearly: 0 }
         : plan.monthly
@@ -437,6 +448,30 @@ function PersianPricingPage() {
     // آدرس بدون ناوبری و پرش اسکرول به‌روز می‌شود؛ بقیه پارامترها حفظ می‌شوند
     writeTabParam(group);
   };
+
+  /** تبی که از داخل صفحه انتخاب می‌شود: مثل کلیک روی خود تب، بعد فوکوس و اسکرول تا آن */
+  const showTab = (group: PricingGroup) => {
+    selectTab(group);
+    const button = tabRefs.current[groups.indexOf(group)];
+    if (!button) return;
+    button.focus({ preventScroll: true });
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    button.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  };
+
+  // آزمایش رایگان ثبت‌نام تازه، همان‌طور که اپ اعلام می‌کند؛ هرگز برای پلن‌های پیش‌فرض سایت
+  const reportedTrial = remotePlans?.signupTrialDays;
+  const trialDays =
+    fromApp && typeof reportedTrial === "number" && reportedTrial > 0
+      ? Math.floor(reportedTrial)
+      : null;
+  // فقط با تب‌ها: گران‌ترین پلن «انسان + هوش مصنوعی» که از همه‌ی پلن‌های انسانی گران‌تر است
+  // (با قیمت و تب، نه slug)
+  const biggerPlan = tabbed
+    ? biggerPlanInOtherTab(
+        plans.map((p) => ({ ...p, comparePrice: p.comparePrice ?? p.sortPrice })),
+      )
+    : undefined;
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = groups.indexOf(tab);
@@ -618,6 +653,63 @@ function PersianPricingPage() {
       </StaggerChildren>
     );
 
+  /** بنر آزمایش رایگان: بالای کارت‌های تب «انسان + هوش مصنوعی»، یا بالای تنها فهرست بدون تب */
+  const renderTrial = () =>
+    trialDays === null ? null : (
+      <aside
+        aria-labelledby="pricing-trial-title"
+        className="relative mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 overflow-hidden rounded-2xl bg-brand p-5 shadow-card sm:p-6"
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-16 -start-16 h-48 w-48 rounded-full bg-primary-foreground/15"
+        />
+        <div className="relative min-w-0 flex-[1_1_16rem]">
+          <p
+            id="pricing-trial-title"
+            className="text-lg font-extrabold text-primary-foreground sm:text-xl"
+          >
+            {translateText(`${faNumber.format(trialDays)} روز آزمایش رایگان با همهٔ امکانات`)}
+          </p>
+          <p className="mt-1 text-sm text-primary-foreground/90">
+            {translateText("بلافاصله بعد از ثبت‌نام، بدون پرداخت")}
+          </p>
+        </div>
+        <a
+          href={settings.auth.signupUrl || "/contact"}
+          className="relative inline-flex w-full items-center justify-center gap-1 rounded-xl bg-card px-6 py-3 text-sm font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary sm:w-auto"
+        >
+          {translateText("شروع آزمایش رایگان")} <ChevronLeft className="h-3.5 w-3.5" />
+        </a>
+      </aside>
+    );
+
+  /** زیر کارت‌های تب «پشتیبانی انسانی»: گران‌ترین پلن تب دیگر، با یک کلیک */
+  const renderUpsell = () =>
+    biggerPlan ? (
+      <div className="-mt-10 mb-16 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">
+        <p
+          id="pricing-upsell-text"
+          className="min-w-0 flex-[1_1_16rem] text-sm leading-7 text-foreground"
+        >
+          {translateText(
+            `تیم بزرگ‌تری دارید؟ پلن «${biggerPlan.name}»${
+              biggerPlan.unlimitedOperators ? " با اپراتور نامحدود" : ""
+            } در تب «${PRICING_GROUP_LABELS_FA.human_ai}» است.`,
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={() => showTab("human_ai")}
+          aria-controls="pricing-panel-human_ai"
+          aria-describedby="pricing-upsell-text"
+          className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
+        >
+          {translateText("دیدن پلن")} <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    ) : null;
+
   const renderComparison = (table: PlansComparison) =>
     table.rows.length === 0 || table.plans.length === 0 ? null : (
       <motion.div
@@ -740,7 +832,7 @@ function PersianPricingPage() {
                       tabIndex={selected ? 0 : -1}
                       onClick={() => selectTab(group)}
                       onKeyDown={onTabKeyDown}
-                      className={`rounded-xl px-4 py-2.5 text-center text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:px-6 ${
+                      className={`scroll-mt-28 rounded-xl px-4 py-2.5 text-center text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:px-6 ${
                         selected
                           ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -763,13 +855,16 @@ function PersianPricingPage() {
                 tabIndex={0}
                 className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
+                {group === "human_ai" && renderTrial()}
                 {renderPlans(plans.filter((p) => p.group === group))}
+                {group === "human" && renderUpsell()}
                 {renderComparison(groupComparison(group))}
               </div>
             ))}
           </>
         ) : (
           <>
+            {plans.length > 0 && renderTrial()}
             {renderPlans(plans)}
             {renderComparison(comparison)}
           </>
