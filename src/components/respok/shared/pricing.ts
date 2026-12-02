@@ -244,7 +244,8 @@ export function usePricingModel(data: PricingPageData) {
   const allPlans: (RespokPlan & { group?: PricingGroup | undefined })[] = base.map(
     ({ sortPrice, ...plan }) => {
       const state = planCtaState({ slug: plan.slug, sortPrice }, current);
-      const contactSales = plan.slug === "enterprise" || plan.price.kind === "contact";
+      // "Contact sales" only for a plan without a price in the shown currency, never by slug.
+      const contactSales = plan.price.kind === "contact";
       return {
         ...plan,
         cta:

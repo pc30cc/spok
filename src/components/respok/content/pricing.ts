@@ -1,7 +1,8 @@
 /**
  * Built-in plans, shown only when the plans synced from the app are unavailable
  * (settings.plans disabled or the plans API unreachable). The lineup, prices and limits are
- * the owner's public plans (Free, Startup, Pro, Business; same slugs and order as the app).
+ * the owner's public plans (Free, Startup, Pro, Business; slugs free, startup, pro, business,
+ * the app's, in its order). A plan with a price is never "Contact sales", whatever its slug.
  * Bale is never listed: it is an Iranian messenger the international site does not offer.
  */
 import type { FeatureNeed } from ".";
@@ -38,8 +39,7 @@ export const STATIC_PLANS: StaticPlan[] = [
     ],
   },
   {
-    // The slug "pro" is the Startup plan (historical); slugs match the app and never change.
-    slug: "pro",
+    slug: "startup",
     name: "Startup",
     description: "For a solo operator and a growing website",
     popular: false,
@@ -58,7 +58,7 @@ export const STATIC_PLANS: StaticPlan[] = [
     ],
   },
   {
-    slug: "professional",
+    slug: "pro",
     name: "Pro",
     description: "For growing teams",
     popular: true,
@@ -82,7 +82,7 @@ export const STATIC_PLANS: StaticPlan[] = [
     ],
   },
   {
-    slug: "enterprise",
+    slug: "business",
     name: "Business",
     description: "For larger teams and online stores",
     popular: false,
