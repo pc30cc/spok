@@ -27,6 +27,11 @@ export interface PublicPlan {
   /** تعداد اپراتور نامحدود (max_agents منفی در اپلیکیشن) */
   unlimitedOperators?: boolean | undefined;
   /**
+   * سقف تعداد اپراتور (max_agents صفر یا مثبت در اپلیکیشن)؛ null یا غایب یعنی اپ عددی نفرستاده
+   * (یا نامحدود است که unlimitedOperators می‌گوید).
+   */
+  maxOperators?: number | null | undefined;
+  /**
    * اعتبار هوش مصنوعی ماهانه‌ی پلن (ai_credit در GET /api/plans اپلیکیشن)؛ null یا غایب یعنی
    * پلن اعتبار هوش مصنوعی ندارد و ردیفی برایش نشان داده نمی‌شود.
    */
@@ -177,20 +182,39 @@ export function planShownMonthlyPrice(plan: PlanPrices, currency: "IRR" | "USD")
 }
 
 /**
- * گران‌ترین پلن تب «انسان + هوش مصنوعی» که از همه‌ی پلن‌های تب «پشتیبانی انسانی» گران‌تر است
- * (فقط با قیمت و تب، نه نام یا slug)؛ اگر چنین پلنی نیست undefined. در قیمت برابر پلن بعدی
- * فهرست (ترتیب اپلیکیشن) انتخاب می‌شود.
+ * تعداد اپراتور پلن برای مقایسه: نامحدود بی‌نهایت، عدد اعلام‌شده همان عدد و نامعلوم NaN (که با
+ * هیچ عددی «بیشتر» نمی‌شود).
+ */
+export function planOperatorCount(plan: {
+  unlimitedOperators?: boolean | undefined;
+  maxOperators?: number | null | undefined;
+}): number {
+  if (plan.unlimitedOperators === true) return Infinity;
+  const n = plan.maxOperators;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+/**
+ * پلنی از تب «انسان + هوش مصنوعی» که از همه‌ی پلن‌های تب «پشتیبانی انسانی» اپراتور بیشتری دارد
+ * (فقط با تعداد اپراتور و تب، نه قیمت، نام یا slug)؛ اگر چنین پلنی نیست undefined. اگر تعداد
+ * اپراتور یک پلن انسانی نامعلوم باشد (NaN) هیچ پلنی بیشتر نیست. از چند پلن واجد شرایط، پلن با
+ * اپراتور بیشتر، در تعداد برابر گران‌تر و در قیمت برابر پلن بعدی فهرست (ترتیب اپلیکیشن).
  */
 export function biggerPlanInOtherTab<
-  T extends { group?: PricingGroup | undefined; comparePrice: number },
+  T extends { group?: PricingGroup | undefined; operators: number; comparePrice: number },
 >(plans: readonly T[]): T | undefined {
   const human = plans.filter((p) => p.group === "human");
   const other = plans.filter((p) => p.group === "human_ai");
   if (human.length === 0 || other.length === 0) return undefined;
-  const humanMax = Math.max(...human.map((p) => p.comparePrice));
+  const humanMax = Math.max(...human.map((p) => p.operators));
   let best: T | undefined;
   for (const plan of other) {
-    if (plan.comparePrice > humanMax && (!best || plan.comparePrice >= best.comparePrice))
+    if (!(plan.operators > humanMax)) continue;
+    if (
+      !best ||
+      plan.operators > best.operators ||
+      (plan.operators === best.operators && plan.comparePrice >= best.comparePrice)
+    )
       best = plan;
   }
   return best;

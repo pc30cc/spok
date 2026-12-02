@@ -95,6 +95,7 @@ function normalize(remote: RemotePlan, index: number): PublicPlan {
     popular: false,
     group: parsePricingGroup(remote.pricing_group),
     unlimitedOperators: isUnlimited(limits["max_agents"]),
+    maxOperators: operatorLimit(limits["max_agents"]),
     // ردیف «اعتبار هوش مصنوعی ماهانه» را صفحه با ارز خودش می‌سازد (ai_credits_per_month پنهان می‌ماند)
     aiCredit: parseAiCredit(remote.ai_credit),
   };
@@ -104,6 +105,17 @@ function normalize(remote: RemotePlan, index: number): PublicPlan {
 function isUnlimited(value: unknown): boolean {
   const n = typeof value === "number" ? value : Number(value);
   return value !== null && value !== undefined && Number.isFinite(n) && n < 0;
+}
+
+/** سقف اپراتور صفر یا مثبت (عدد کامل)؛ غایب، نامعتبر یا منفی (نامحدود) null */
+function operatorLimit(value: unknown): number | null {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
 /** کلیدهای مرتب‌شده: ابتدا کلیدهای مهم، سپس بقیه کلیدهای شناخته‌شده */

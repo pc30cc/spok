@@ -359,6 +359,7 @@ function syncedPlan(
     limits: [],
     popular,
     group,
+    maxOperators: 1,
   };
 }
 
@@ -1031,7 +1032,7 @@ for (const template of ["open", "thread"] as const) {
       expect(container.textContent).not.toContain("Try everything free");
     });
 
-    it("points from the Human support cards to the priciest Human + AI plan", () => {
+    it("points from the Human support cards to a Human + AI plan with more operators", () => {
       const { container } = renderRoute(pricingEntry, "en", template, {
         remotePlans: withBusiness(7),
       });
@@ -1058,29 +1059,39 @@ for (const template of ["open", "thread"] as const) {
       expect(ai.textContent).not.toContain("Bigger team?");
     });
 
-    it("chooses the plan by price and tab only, and names unlimited operators only when so", () => {
-      // The priciest Human + AI plan wins whatever its slug; operators are not unlimited here.
+    it("chooses the plan by operators and tab only, and names unlimited operators only when so", () => {
+      // The Human + AI plan with the most operators wins, though it is the cheaper one and
+      // whatever its slug; its operators are not unlimited here.
       const { container } = renderRoute(pricingEntry, "en", template, {
         remotePlans: syncedPlans([
           syncedPlan("free", "human", 0),
-          { ...syncedPlan("business", "human", 59), nameEn: "Team" },
-          { ...syncedPlan("x1", "human_ai", 89), nameEn: "Scale" },
-          { ...syncedPlan("x2", "human_ai", 49), nameEn: "Assist" },
+          { ...syncedPlan("business", "human", 59), nameEn: "Team", maxOperators: 10 },
+          { ...syncedPlan("x1", "human_ai", 49), nameEn: "Scale", maxOperators: 25 },
+          { ...syncedPlan("x2", "human_ai", 89), nameEn: "Assist", maxOperators: 5 },
         ]),
       });
       expect(container.textContent).toContain(
         "Bigger team? The Scale plan is in the Human + AI tab.",
       );
-      // Nothing in the other tab costs more than every Human plan: no pointer.
+      // No plan of the other tab has more operators than every Human plan: no pointer, even
+      // for a pricier unlimited plan when a Human plan is unlimited too (the owner's lineup).
       const none = renderRoute(pricingEntry, "en", template, {
         remotePlans: syncedPlans([
           syncedPlan("h-free", "human", 0),
-          syncedPlan("h-top", "human", 299),
+          { ...syncedPlan("h-top", "human", 59), unlimitedOperators: true, maxOperators: null },
           { ...syncedPlan("enterprise", "human_ai", 199), unlimitedOperators: true },
         ]),
       }).container;
       expect(none.querySelector('[role="tablist"]')).not.toBeNull();
       expect(none.textContent).not.toContain("Bigger team?");
+      // A pricier Human + AI plan with as many operators is not "bigger" either.
+      const samePrice = renderRoute(pricingEntry, "en", template, {
+        remotePlans: syncedPlans([
+          { ...syncedPlan("h-pro", "human", 29), maxOperators: 10 },
+          { ...syncedPlan("ai-pro", "human_ai", 99), maxOperators: 10 },
+        ]),
+      }).container;
+      expect(samePrice.textContent).not.toContain("Bigger team?");
     });
 
     it("See plan opens the Human + AI tab like a click, focuses it and scrolls to it", () => {
@@ -1186,7 +1197,7 @@ describe("free trial and bigger-team pointer (Persian page)", () => {
     expect(builtIn.textContent).not.toContain("آزمایش رایگان");
   });
 
-  it("points from the Human support panel to the priciest Human + AI plan", () => {
+  it("points from the Human support panel to a Human + AI plan with more operators", () => {
     const { container } = renderRoute(pricingEntry, "fa", "open", {
       remotePlans: withBusiness(7),
     });
@@ -1201,13 +1212,15 @@ describe("free trial and bigger-team pointer (Persian page)", () => {
     expect(container.querySelector("#pricing-panel-human_ai")?.textContent).not.toContain(
       "تیم بزرگ‌تری",
     );
-    // Not by slug: a cheaper plan named "business" in the Human + AI tab is never pointed at.
+    // Not by slug or price: a pricier plan named "business" in the Human + AI tab with no more
+    // operators than a Human plan is never pointed at.
     const none = renderRoute(pricingEntry, "fa", "open", {
       remotePlans: syncedPlans([
-        syncedPlan("h-top", "human", 299),
+        { ...syncedPlan("h-top", "human", 59), unlimitedOperators: true, maxOperators: null },
         { ...syncedPlan("business", "human_ai", 199), unlimitedOperators: true },
       ]),
     }).container;
+    expect(none.querySelector('[role="tablist"]')).not.toBeNull();
     expect(none.textContent).not.toContain("تیم بزرگ‌تری");
   });
 
@@ -1297,27 +1310,86 @@ for (const template of ["open", "thread"] as const) {
       await loadRespokTemplate(template);
     });
 
-    it("shows the four-plan lineup in US dollars when the app sends no plans", () => {
+    it("shows the six-plan lineup in two tabs, in US dollars, when the app sends no plans", () => {
       const { container } = renderRoute(pricingEntry, "en", template);
       const text = container.textContent ?? "";
-      const cards = [...container.querySelectorAll("article")];
-      // The lineup in the app's order: the card heading is the plan name.
-      expect(cards.map((card) => card.querySelector("h2, h3")?.textContent?.trim())).toEqual([
-        "Free",
+      const name = (card: Element) => card.querySelector("h2, h3")?.textContent?.trim();
+      const tabs = [...container.querySelectorAll('[role="tab"]')];
+      expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["Human support", "Human + AI"]);
+      const human = container.querySelector("#plans-panel-human") as HTMLElement;
+      const ai = container.querySelector("#plans-panel-ai") as HTMLElement;
+      // Each tab's plans in the app's order: the card heading is the plan name. No Free plan.
+      expect([...human.querySelectorAll("article")].map(name)).toEqual([
         "Startup",
         "Pro",
         "Business",
       ]);
-      for (const price of ["$29", "$59", "$99"]) expect(text).toContain(price);
+      expect([...ai.querySelectorAll("article")].map(name)).toEqual([
+        "Startup + AI",
+        "Pro + AI",
+        "Business + AI",
+      ]);
+      expect(text).not.toMatch(/\bFree\b(?! trial)/);
+      const priceOf = (panel: HTMLElement) =>
+        [...panel.querySelectorAll("article")].map((card) => card.textContent?.match(/\$\d+/)?.[0]);
+      expect(priceOf(human)).toEqual(["$12", "$29", "$59"]);
+      expect(priceOf(ai)).toEqual(["$19", "$39", "$79"]);
+      expect(text).not.toContain("Toman");
       expect(text).not.toContain("Enterprise");
-      expect(text).toContain("Most popular");
-      const popular = [...container.querySelectorAll("article")].filter((card) =>
-        card.textContent?.includes("Most popular"),
-      );
-      expect(popular).toHaveLength(1);
-      expect(popular[0]?.querySelector("h2, h3")?.textContent?.trim()).toBe("Pro");
-      expect(popular[0]?.textContent).toContain("$59");
+      // "Most popular" on Pro and Pro + AI, once per tab.
+      const popular = (panel: HTMLElement) =>
+        [...panel.querySelectorAll("article")]
+          .filter((card) => card.textContent?.includes("Most popular"))
+          .map(name);
+      expect(popular(human)).toEqual(["Pro"]);
+      expect(popular(ai)).toEqual(["Pro + AI"]);
+      // Operators: 3, 10 and unlimited; the "+ AI" plans as their base plan; one domain each.
+      for (const panel of [human, ai]) {
+        const cards = [...panel.querySelectorAll("article")];
+        expect(cards.map((card) => limitRowsOf(card)[0])).toEqual([
+          ["Operators", "3"],
+          ["Operators", "10"],
+          ["Operators", "Unlimited"],
+        ]);
+        for (const card of cards)
+          expect(limitRowsOf(card).find(([label]) => label === "Domains")).toEqual([
+            "Domains",
+            "1",
+          ]);
+      }
+      // Business is everything without AI; each "+ AI" plan has the AI agent.
+      for (const card of human.querySelectorAll("article"))
+        expect(card.textContent).not.toContain("AI agent");
+      expect(comparisonRow(human, "AI agent")).toEqual([
+        "Not included",
+        "Not included",
+        "Not included",
+      ]);
+      for (const card of ai.querySelectorAll("article"))
+        expect(card.textContent).toContain("AI agent");
+      expect(ai.querySelectorAll("table thead th")).toHaveLength(4);
+      expect(comparisonRow(ai, "Operators")).toEqual(["3", "10", "Unlimited"]);
+      // No pointer: no Human + AI plan has more operators than Business (unlimited).
+      expect(text).not.toContain("Bigger team?");
+      // Never a trial banner for the built-in plans.
+      expect(text).not.toContain("Try everything free");
       expect(text).not.toMatch(/bale/i);
+    });
+
+    it("shows only the three Human support plans, without tabs, when AI is switched off", () => {
+      const { container } = renderRoute(pricingEntry, "en", template, {
+        tweak: (settings) => {
+          settings.aiMarketing.enabled = false;
+        },
+      });
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect(
+        [...container.querySelectorAll("article")].map((card) =>
+          card.querySelector("h2, h3")?.textContent?.trim(),
+        ),
+      ).toEqual(["Startup", "Pro", "Business"]);
+      expect(container.querySelector("table")).not.toBeNull();
+      expect(container.textContent).not.toContain("AI");
     });
 
     it("works the yearly saving out from the built-in prices (yearly = 10x monthly)", () => {
@@ -1367,24 +1439,61 @@ describe("built-in plans and Bale (Persian page)", () => {
       .map((heading) => heading.closest<HTMLElement>("div.rounded-2xl.shadow-card"))
       .filter((card): card is HTMLElement => card !== null);
 
-  it("shows the four-plan lineup in Toman when the app sends no plans", () => {
+  it("shows the six-plan lineup in two tabs, in Toman, when the app sends no plans", () => {
     const { container } = renderRoute(pricingEntry, "fa", "open");
     const text = container.textContent ?? "";
-    const cards = persianCards(container);
-    expect(cards.map((card) => card.querySelector("h3")?.textContent?.trim())).toEqual([
-      "رایگان",
-      "استارتاپ",
-      "حرفه‌ای",
-      "تجاری",
+    const tabs = [...container.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      "پشتیبانی انسانی",
+      "انسان + هوش مصنوعی",
     ]);
-    // Exactly one "recommended" badge, on the Pro card.
-    const popular = cards.filter((card) => card.textContent?.includes("پیشنهادی"));
-    expect(popular).toHaveLength(1);
-    expect(popular[0]?.querySelector("h3")?.textContent?.trim()).toBe("حرفه‌ای");
-    expect(popular[0]?.textContent).toContain("۱٬۴۹۰٬۰۰۰");
-    for (const price of ["۳۹۹٬۰۰۰", "۱٬۴۹۰٬۰۰۰", "۵٬۰۰۰٬۰۰۰"]) expect(text).toContain(price);
+    const human = container.querySelector("#pricing-panel-human") as HTMLElement;
+    const ai = container.querySelector("#pricing-panel-human_ai") as HTMLElement;
+    const name = (card: HTMLElement) => card.querySelector("h3")?.textContent?.trim();
+    expect(persianCards(human).map(name)).toEqual(["استارتاپ", "حرفه‌ای", "تجاری"]);
+    expect(persianCards(ai).map(name)).toEqual([
+      "استارتاپ + هوش مصنوعی",
+      "حرفه‌ای + هوش مصنوعی",
+      "تجاری + هوش مصنوعی",
+    ]);
+    expect(text).not.toContain("رایگان»");
+    expect(persianCards(container).map(name)).not.toContain("رایگان");
+    // Prices in Toman, in each tab's order.
+    const priceOf = (card: HTMLElement) => card.querySelector(".text-2xl")?.textContent?.trim();
+    expect(persianCards(human).map(priceOf)).toEqual(["۳۹۹٬۰۰۰", "۱٬۴۹۰٬۰۰۰", "۳٬۹۹۰٬۰۰۰"]);
+    expect(persianCards(ai).map(priceOf)).toEqual(["۵۹۹٬۰۰۰", "۱٬۹۹۰٬۰۰۰", "۵٬۰۰۰٬۰۰۰"]);
+    // One "recommended" badge per tab: Pro and Pro + AI.
+    const popular = (panel: HTMLElement) =>
+      persianCards(panel)
+        .filter((card) => card.textContent?.includes("پیشنهادی"))
+        .map(name);
+    expect(popular(human)).toEqual(["حرفه‌ای"]);
+    expect(popular(ai)).toEqual(["حرفه‌ای + هوش مصنوعی"]);
+    // Operators 3, 10 and unlimited in both tabs; Business without AI, each "+ AI" plan with it.
+    expect(comparisonRow(human, "تعداد اپراتور")).toEqual(["۳", "۱۰", "نامحدود"]);
+    expect(comparisonRow(ai, "تعداد اپراتور")).toEqual(["۳", "۱۰", "نامحدود"]);
+    expect(comparisonRow(ai, "تعداد دامنه")).toEqual(["۱", "۱", "۱"]);
+    expect(persianCards(human).some((card) => card.textContent?.includes("ایجنت"))).toBe(false);
+    for (const card of persianCards(ai)) expect(card.textContent).toContain("ایجنت هوش مصنوعی");
+    // No pointer (Business is unlimited) and no trial banner for the built-in plans.
+    expect(text).not.toContain("تیم بزرگ‌تری");
+    expect(text).not.toContain("آزمایش رایگان");
     expect(text).not.toContain("سازمانی");
     expect(text).not.toContain("بله");
+  });
+
+  it("shows only the three Human support plans, without tabs, when AI is switched off", () => {
+    const { container } = renderRoute(pricingEntry, "fa", "open", {
+      tweak: (settings) => {
+        settings.aiMarketing.enabled = false;
+      },
+    });
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    expect(
+      persianCards(container).map((card) => card.querySelector("h3")?.textContent?.trim()),
+    ).toEqual(["استارتاپ", "حرفه‌ای", "تجاری"]);
+    expect(container.querySelector("table")).not.toBeNull();
+    expect(container.textContent).not.toContain("هوش مصنوعی");
   });
 
   it("works the yearly discount badge out from the plan prices", () => {
@@ -1425,7 +1534,14 @@ describe("built-in plans and Bale (Persian page)", () => {
       .flatMap(
         (item) => (item as { offers?: { price: string; priceCurrency: string }[] }).offers ?? [],
       );
-    expect(offers.map((offer) => offer.price)).toEqual(["0", "3990000", "14900000", "50000000"]);
+    expect(offers.map((offer) => offer.price)).toEqual([
+      "3990000",
+      "14900000",
+      "39900000",
+      "5990000",
+      "19900000",
+      "50000000",
+    ]);
     expect(offers.every((offer) => offer.priceCurrency === "IRR")).toBe(true);
   });
 

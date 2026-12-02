@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aiCreditUsdShown,
   biggerPlanInOtherTab,
+  planOperatorCount,
   comparisonForGroup,
   parseSignupTrialDays,
   planShownMonthlyPrice,
@@ -82,23 +83,63 @@ describe("planShownMonthlyPrice", () => {
   });
 });
 
+describe("planOperatorCount", () => {
+  it("reads unlimited as Infinity, a known cap as itself, anything else as unknown (NaN)", () => {
+    expect(planOperatorCount({ unlimitedOperators: true, maxOperators: null })).toBe(Infinity);
+    expect(planOperatorCount({ unlimitedOperators: false, maxOperators: 10 })).toBe(10);
+    expect(planOperatorCount({ maxOperators: 0 })).toBe(0);
+    expect(planOperatorCount({})).toBeNaN();
+    expect(planOperatorCount({ maxOperators: null })).toBeNaN();
+    expect(planOperatorCount({ maxOperators: -1 })).toBeNaN();
+  });
+});
+
 describe("biggerPlanInOtherTab", () => {
-  const p = (slug: string, group: PricingGroup, comparePrice: number) => ({
+  const p = (slug: string, group: PricingGroup, operators: number, comparePrice = 0) => ({
     slug,
     group,
+    operators,
     comparePrice,
   });
-  it("picks the priciest Human + AI plan above every Human plan, by price and tab only", () => {
+  it("picks a Human + AI plan with more operators than every Human plan, by tab only", () => {
     const pick = biggerPlanInOtherTab([
-      p("business", "human", 50),
-      p("a", "human_ai", 90),
-      p("b", "human_ai", 120),
-      p("c", "human_ai", 40),
+      p("business", "human", 10, 59),
+      p("a", "human_ai", 25, 90),
+      p("b", "human_ai", Infinity, 70),
+      p("c", "human_ai", 3, 400),
     ]);
     expect(pick?.slug).toBe("b");
   });
-  it("finds nothing when no Human + AI plan costs more, or a tab is empty", () => {
-    expect(biggerPlanInOtherTab([p("h", "human", 100), p("a", "human_ai", 100)])).toBeUndefined();
+  it("prefers the pricier of two plans with as many operators", () => {
+    const pick = biggerPlanInOtherTab([
+      p("h", "human", 5, 50),
+      p("a", "human_ai", 20, 120),
+      p("b", "human_ai", 20, 90),
+    ]);
+    expect(pick?.slug).toBe("a");
+  });
+  it("never looks at price: a pricier plan with no more operators is not pointed at", () => {
+    expect(
+      biggerPlanInOtherTab([p("h", "human", 10, 29), p("a", "human_ai", 10, 999)]),
+    ).toBeUndefined();
+  });
+  it("finds nothing with the owner's lineup (Business is unlimited in both tabs)", () => {
+    expect(
+      biggerPlanInOtherTab([
+        p("startup", "human", 3, 12),
+        p("pro", "human", 10, 29),
+        p("business", "human", Infinity, 59),
+        p("startup-ai", "human_ai", 3, 19),
+        p("pro-ai", "human_ai", 10, 39),
+        p("business-ai", "human_ai", Infinity, 79),
+      ]),
+    ).toBeUndefined();
+  });
+  it("finds nothing when a Human plan's operators are unknown, or a tab is empty", () => {
+    expect(
+      biggerPlanInOtherTab([p("h", "human", NaN), p("a", "human_ai", Infinity)]),
+    ).toBeUndefined();
+    expect(biggerPlanInOtherTab([p("h", "human", 3), p("a", "human_ai", NaN)])).toBeUndefined();
     expect(biggerPlanInOtherTab([p("a", "human_ai", 100)])).toBeUndefined();
     expect(biggerPlanInOtherTab([p("h", "human", 100)])).toBeUndefined();
   });

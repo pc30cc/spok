@@ -240,6 +240,20 @@ describe("the sign-up free trial and unlimited operators", () => {
     const result = await loadRemotePlans();
     expect(result?.plans.map((p) => p.unlimitedOperators)).toEqual([false, true, false]);
   });
+
+  it("passes a zero or positive max_agents on as the operator cap, else null", async () => {
+    stubBody({
+      plans: [
+        ...plans,
+        { slug: "d", name: "D", sort_order: 3, limits: { max_agents: "10" } },
+        { slug: "e", name: "E", sort_order: 4, limits: { max_agents: 0 } },
+        { slug: "f", name: "F", sort_order: 5, limits: { max_agents: "lots" } },
+        { slug: "g", name: "G", sort_order: 6, limits: { max_agents: true } },
+      ],
+    });
+    const result = await loadRemotePlans();
+    expect(result?.plans.map((p) => p.maxOperators)).toEqual([3, null, null, 10, 0, null, null]);
+  });
 });
 
 describe("the monthly AI credit (ai_credit)", () => {

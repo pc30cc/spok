@@ -417,7 +417,7 @@ function TrialBanner({ days, href }: { days: number; href: string }) {
   );
 }
 
-/** Under the Human support cards: the priciest Human + AI plan, one click away. */
+/** Under the Human support cards: a Human + AI plan with more operators than every Human plan, one click away. */
 function UpsellLine({ upsell }: { upsell: RespokUpsell }) {
   const textId = useId();
   const copy = THREAD_COPY.pricing.upsell;
