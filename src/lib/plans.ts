@@ -26,6 +26,87 @@ export interface PublicPlan {
   group: PricingGroup;
   /** تعداد اپراتور نامحدود (max_agents منفی در اپلیکیشن) */
   unlimitedOperators?: boolean | undefined;
+  /**
+   * سقف تعداد اپراتور (max_agents صفر یا مثبت در اپلیکیشن)؛ null یا غایب یعنی اپ عددی نفرستاده
+   * (یا نامحدود است که unlimitedOperators می‌گوید).
+   */
+  maxOperators?: number | null | undefined;
+  /**
+   * اعتبار هوش مصنوعی ماهانه‌ی پلن (ai_credit در GET /api/plans اپلیکیشن)؛ null یا غایب یعنی
+   * پلن اعتبار هوش مصنوعی ندارد و ردیفی برایش نشان داده نمی‌شود.
+   */
+  aiCredit?: PlanAiCredit | null | undefined;
+}
+
+/**
+ * اعتبار هوش مصنوعی ماهانه: مبلغ به تومان (ریال اپ ÷ ۱۰)، به دلار (با نرخ کیف پول هوش مصنوعی
+ * اپ؛ null اگر اپ نرخ را نخواند) و تخمین تعداد گفتگو (null اگر اپ نفرستد).
+ */
+export interface PlanAiCredit {
+  toman: number;
+  usd: number | null;
+  conversations: number | null;
+}
+
+/** عدد متناهی و مثبت، وگرنه null */
+function positiveNumber(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * ai_credit پاسخ API ({ irr, usd, conversations } یا null): بدون مبلغ ریالی مثبت null (پلن
+ * اعتبار ندارد)؛ usd یا conversations نامعتبر فقط همان بخش را null می‌کند.
+ */
+export function parseAiCredit(value: unknown): PlanAiCredit | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const irr = positiveNumber(raw["irr"]);
+  if (irr === null) return null;
+  const usd = positiveNumber(raw["usd"]);
+  const conversations = positiveNumber(raw["conversations"]);
+  return {
+    toman: Math.round(irr / 10),
+    usd: usd === null ? null : Math.round(usd * 100) / 100,
+    conversations: conversations === null ? null : Math.round(conversations),
+  };
+}
+
+/** مبلغ دلاری نمایشی اعتبار: از ۱ دلار به بالا دلار کامل، کمتر از آن با دو رقم اعشار */
+export function aiCreditUsdShown(usd: number): number {
+  return usd >= 1 ? Math.round(usd) : Math.round(usd * 100) / 100;
+}
+
+/**
+ * ردیف اعتبار هوش مصنوعی در «محدودیت‌ها و سقف‌ها»ی کارت: سومین ردیف (بعد از تعداد اپراتور و
+ * گفتگوی ماهانه)، تا در کارت فارسی که فقط سه ردیف اول را باز نشان می‌دهد پیدا باشد؛ null یعنی
+ * ردیفی اضافه نمی‌شود.
+ */
+export const AI_CREDIT_LIMIT_POSITION = 2;
+export function withAiCreditLimit<T extends { label: string; value: string }>(
+  limits: readonly T[],
+  row: T | null,
+): T[] {
+  if (!row) return [...limits];
+  const at = Math.min(AI_CREDIT_LIMIT_POSITION, limits.length);
+  return [...limits.slice(0, at), row, ...limits.slice(at)];
+}
+
+/**
+ * ردیف «اعتبار هوش مصنوعی ماهانه» جدول مقایسه یک تب: فقط اگر حداقل یک پلن مقدار دارد (بقیه «—»)،
+ * در همان جایگاه کارت‌ها (سومین ردیف) ولی هرگز بعد از اولین ردیف امکانات بله/خیر.
+ */
+export function withComparisonLimitRow(
+  rows: PlansComparison["rows"],
+  label: string,
+  values: (string | null)[],
+): PlansComparison["rows"] {
+  if (!values.some((value) => value !== null)) return rows;
+  const row = { label, values: values.map((value) => value ?? "—") };
+  const features = rows.findIndex((r) => r.values.some((value) => typeof value === "boolean"));
+  const limits = features < 0 ? rows.length : features;
+  const at = Math.min(AI_CREDIT_LIMIT_POSITION, limits);
+  return [...rows.slice(0, at), row, ...rows.slice(at)];
 }
 
 /** دو تب صفحه قیمت‌گذاری: «پشتیبانی انسانی» و «انسان + هوش مصنوعی» */
@@ -101,20 +182,39 @@ export function planShownMonthlyPrice(plan: PlanPrices, currency: "IRR" | "USD")
 }
 
 /**
- * گران‌ترین پلن تب «انسان + هوش مصنوعی» که از همه‌ی پلن‌های تب «پشتیبانی انسانی» گران‌تر است
- * (فقط با قیمت و تب، نه نام یا slug)؛ اگر چنین پلنی نیست undefined. در قیمت برابر پلن بعدی
- * فهرست (ترتیب اپلیکیشن) انتخاب می‌شود.
+ * تعداد اپراتور پلن برای مقایسه: نامحدود بی‌نهایت، عدد اعلام‌شده همان عدد و نامعلوم NaN (که با
+ * هیچ عددی «بیشتر» نمی‌شود).
+ */
+export function planOperatorCount(plan: {
+  unlimitedOperators?: boolean | undefined;
+  maxOperators?: number | null | undefined;
+}): number {
+  if (plan.unlimitedOperators === true) return Infinity;
+  const n = plan.maxOperators;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+/**
+ * پلنی از تب «انسان + هوش مصنوعی» که از همه‌ی پلن‌های تب «پشتیبانی انسانی» اپراتور بیشتری دارد
+ * (فقط با تعداد اپراتور و تب، نه قیمت، نام یا slug)؛ اگر چنین پلنی نیست undefined. اگر تعداد
+ * اپراتور یک پلن انسانی نامعلوم باشد (NaN) هیچ پلنی بیشتر نیست. از چند پلن واجد شرایط، پلن با
+ * اپراتور بیشتر، در تعداد برابر گران‌تر و در قیمت برابر پلن بعدی فهرست (ترتیب اپلیکیشن).
  */
 export function biggerPlanInOtherTab<
-  T extends { group?: PricingGroup | undefined; comparePrice: number },
+  T extends { group?: PricingGroup | undefined; operators: number; comparePrice: number },
 >(plans: readonly T[]): T | undefined {
   const human = plans.filter((p) => p.group === "human");
   const other = plans.filter((p) => p.group === "human_ai");
   if (human.length === 0 || other.length === 0) return undefined;
-  const humanMax = Math.max(...human.map((p) => p.comparePrice));
+  const humanMax = Math.max(...human.map((p) => p.operators));
   let best: T | undefined;
   for (const plan of other) {
-    if (plan.comparePrice > humanMax && (!best || plan.comparePrice >= best.comparePrice))
+    if (!(plan.operators > humanMax)) continue;
+    if (
+      !best ||
+      plan.operators > best.operators ||
+      (plan.operators === best.operators && plan.comparePrice >= best.comparePrice)
+    )
       best = plan;
   }
   return best;

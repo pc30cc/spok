@@ -228,7 +228,8 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
               <div
                 key={limit.label}
                 className={cx(
-                  "flex items-baseline justify-between gap-3 border-b border-dashed py-2.5 last:border-0",
+                  // A long value (the AI credit with its conversations) wraps under its label.
+                  "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed py-2.5 last:border-0",
                   dark ? "border-rpk-ink-line" : "border-rpk-mist",
                 )}
               >
@@ -240,7 +241,7 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
                 >
                   {limit.label}
                 </dt>
-                <dd className="shrink-0 text-right font-rpk-mono text-[14px] tabular-nums lg:text-[13px] xl:text-[14px]">
+                <dd className="ms-auto text-right font-rpk-mono text-[14px] tabular-nums lg:text-[13px] xl:text-[14px]">
                   {limit.value}
                 </dd>
               </div>
@@ -416,7 +417,7 @@ function TrialBanner({ days, href }: { days: number; href: string }) {
   );
 }
 
-/** Under the Human support cards: the priciest Human + AI plan, one click away. */
+/** Under the Human support cards: a Human + AI plan with more operators than every Human plan, one click away. */
 function UpsellLine({ upsell }: { upsell: RespokUpsell }) {
   const textId = useId();
   const copy = THREAD_COPY.pricing.upsell;
@@ -527,7 +528,7 @@ export function PricingPage(data: PricingPageData) {
   const { settings, seoOverride } = data;
   const { brand, callEnabled, aiEnabled } = useRespok();
   const copy = getPricingContent(brand, callEnabled, aiEnabled);
-  const model = usePricingModel(data);
+  const model = usePricingModel(data, THREAD_COPY.pricing.aiCredit);
   const { tabs } = model;
   const questionsId = useId();
   // Free trial of a new sign-up: above the Human + AI plans, or above the one list without tabs.

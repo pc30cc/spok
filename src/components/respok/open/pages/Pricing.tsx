@@ -35,7 +35,7 @@ const FOLD_WHEN = 8;
 export function PricingPage(data: PricingPageData) {
   const { settings, brand } = useRespok();
   const copy = useContent(pricingCopy);
-  const model = usePricingModel(data);
+  const model = usePricingModel(data, OPEN_COPY.pricing.aiCredit);
   const { plans, comparison, currency, showYearly, period, setPeriod, yearlyBadge, tabs } = model;
   // Free trial of a new sign-up: above the Human + AI plans, or above the one list without tabs.
   const trial = model.trialDays ? (
@@ -238,7 +238,7 @@ function TrialBanner({ days, href }: { days: number; href: string }) {
   );
 }
 
-/** Under the Human support cards: the priciest Human + AI plan, one click away. */
+/** Under the Human support cards: a Human + AI plan with more operators than every Human plan, one click away. */
 function UpsellLine({ upsell }: { upsell: RespokUpsell }) {
   const textId = useId();
   const copy = OPEN_COPY.pricing.upsell;
@@ -458,12 +458,16 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
             {plan.limits.map((limit) => (
               <div
                 key={limit.label}
-                className={cx("flex items-baseline justify-between gap-4 border-b py-3", rule)}
+                // A long value (the AI credit with its conversations) wraps under its label.
+                className={cx(
+                  "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b py-3",
+                  rule,
+                )}
               >
                 <dt className={cx("text-[15px]", ink ? "text-white/75" : "text-rpk-slate")}>
                   {limit.label}
                 </dt>
-                <dd className="text-right font-rpk-mono text-[14px]">{limit.value}</dd>
+                <dd className="ms-auto text-right font-rpk-mono text-[14px]">{limit.value}</dd>
               </div>
             ))}
           </dl>

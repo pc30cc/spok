@@ -16,9 +16,12 @@ import {
   parseDefaultTab,
   parsePricingGroup,
   planCtaState,
+  planOperatorCount,
   planShownMonthlyPrice,
   planSortPrice,
   tabFromParam,
+  withAiCreditLimit,
+  withComparisonLimitRow,
   type PlansComparison,
   type PlansTabParam,
   type PricingGroup,
@@ -76,8 +79,8 @@ interface DisplayPlan {
   popular?: boolean;
   limits: { label: string; value: string }[];
   features: string[];
-  /** تب پلن (فقط پلن‌های همگام‌شده با اپ؛ پلن‌های پیش‌فرض سایت تب ندارند) */
-  group?: PricingGroup | undefined;
+  /** تب پلن («پشتیبانی انسانی» یا «انسان + هوش مصنوعی»)؛ پلن‌های پیش‌فرض سایت هم تب دارند */
+  group: PricingGroup;
   /**
    * قیمت ماهانه برای مقایسه با پلن فعلی کاربر (ارتقاء / در دسترس نیست)، نه جایگاه در فهرست:
    * رایگان ۰ و قیمت اعلام‌نشده (تماس بگیرید) بی‌نهایت.
@@ -89,15 +92,35 @@ interface DisplayPlan {
    */
   toman: { monthly: number; yearly: number | null } | null;
   /**
-   * قیمت ماهانه‌ی تومانی که صفحه نشان می‌دهد (رایگان ۰، بدون قیمت بی‌نهایت) برای راهنمای «تیم
-   * بزرگ‌تری دارید؟»؛ فقط پلن‌های همگام‌شده (پلن‌های پیش‌فرض تب ندارند).
+   * قیمت ماهانه‌ی تومانی که صفحه نشان می‌دهد (رایگان ۰، بدون قیمت بی‌نهایت) برای انتخاب میان
+   * پلن‌های هم‌اندازه در راهنمای «تیم بزرگ‌تری دارید؟»؛ غایب یعنی sortPrice.
    */
   comparePrice?: number | undefined;
+  /**
+   * تعداد اپراتور پلن برای راهنمای «تیم بزرگ‌تری دارید؟»: نامحدود بی‌نهایت، نامعلوم NaN.
+   */
+  operators: number;
   /** تعداد اپراتور نامحدود (max_agents منفی در اپلیکیشن) */
   unlimitedOperators?: boolean | undefined;
 }
 
 const faNumber = new Intl.NumberFormat("fa-IR");
+
+/** برچسب ردیف اعتبار هوش مصنوعی ماهانه‌ی پلن در «محدودیت‌ها و سقف‌ها» و جدول مقایسه */
+const AI_CREDIT_LABEL = "اعتبار هوش مصنوعی ماهانه";
+
+/**
+ * اعتبار هوش مصنوعی ماهانه‌ی پلن به تومان با تخمین تعداد گفتگو، مثل «۱۵۰٬۰۰۰ تومان (حدود ۳۰۰
+ * گفتگو)»؛ null یعنی پلن اعتبار ندارد. ai_credits_per_month قدیمی همچنان پنهان است.
+ */
+function aiCreditText(plan: PublicPlan): string | null {
+  const credit = plan.aiCredit;
+  if (!credit) return null;
+  const amount = `${faNumber.format(credit.toman)} تومان`;
+  return credit.conversations
+    ? `${amount} (حدود ${faNumber.format(credit.conversations)} گفتگو)`
+    : amount;
+}
 
 /** قیمت تومانی ماهانه‌ی پلن‌های پیش‌فرض؛ سالانه = ۱۰ برابر ماهانه (مثل اپلیکیشن) */
 function staticPrice(
@@ -114,49 +137,48 @@ function staticPrice(
   };
 }
 
+const STARTUP_LIMITS_FA = [
+  { label: "تعداد اپراتور", value: "۳" },
+  { label: "گفتگوی ماهانه", value: "۱٬۰۰۰" },
+  { label: "تعداد مخاطب", value: "۱٬۰۰۰" },
+  { label: "تعداد دامنه", value: "۱" },
+  { label: "فضای ذخیره‌سازی", value: "۱ گیگابایت" },
+];
+const PRO_LIMITS_FA = [
+  { label: "تعداد اپراتور", value: "۱۰" },
+  { label: "گفتگوی ماهانه", value: "۱۰٬۰۰۰" },
+  { label: "تعداد مخاطب", value: "۱۰٬۰۰۰" },
+  { label: "تعداد دامنه", value: "۱" },
+  { label: "فضای ذخیره‌سازی", value: "۵ گیگابایت" },
+];
+const BUSINESS_LIMITS_FA = [
+  { label: "تعداد اپراتور", value: "نامحدود" },
+  { label: "گفتگوی ماهانه", value: "نامحدود" },
+  { label: "تعداد مخاطب", value: "نامحدود" },
+  { label: "تعداد دامنه", value: "۱" },
+  { label: "فضای ذخیره‌سازی", value: "۵۰ گیگابایت" },
+];
+
 /**
- * پلن‌های پیش‌فرض سایت (فقط وقتی اپ هیچ پلنی نفرستاده): همان چهار پلن عمومی اپ با همان slug و
- * ترتیب — رایگان (free)، استارتاپ (startup)، حرفه‌ای (pro)، تجاری (business). بله در این سایت
- * هرگز نمی‌آید.
+ * پلن‌های پیش‌فرض سایت (فقط وقتی اپ هیچ پلنی نفرستاده): همان شش پلن عمومی اپ (مالک، ۱۴۰۵/۰۹/۱۱
+ * = 2026-12-02) با همان slug، تب و ترتیب — «پشتیبانی انسانی»: استارتاپ (startup)، حرفه‌ای (pro،
+ * پیشنهادی) و تجاری (business، همه امکانات تجاری بدون هوش مصنوعی)؛ «انسان + هوش مصنوعی»: همان
+ * سه پلن با ایجنت هوش مصنوعی (startup-ai، pro-ai پیشنهادی، business-ai). پلن رایگان فقط پلن
+ * جایگزین اپ است و نمی‌آید. اپراتور هر پلن «+ هوش مصنوعی» مثل پلن پایه‌اش، دامنه همه ۱ و سالانه
+ * ۱۰ برابر ماهانه. بله در این سایت هرگز نمی‌آید.
  */
 function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
   return [
     {
-      slug: "free",
-      icon: Zap,
-      name: "رایگان",
-      desc: "برای شروع و آزمایش",
-      price: "رایگان",
-      unit: "",
-      cta: "شروع کنید",
-      sortPrice: 0,
-      toman: { monthly: 0, yearly: 0 },
-      limits: [
-        { label: "تعداد اپراتور", value: "۱" },
-        { label: "گفتگوی ماهانه", value: "۱۰" },
-        { label: "تعداد مخاطب", value: "۲۰" },
-        { label: "تعداد دامنه", value: "۱" },
-      ],
-      features: [
-        "ابزارک چت سایت",
-        "صندوق گفتگوی مشترک و پاسخ‌های آماده",
-        "مدیریت مخاطبین",
-        "پایگاه دانش",
-      ],
-    },
-    {
       slug: "startup",
       icon: Rocket,
       name: "استارتاپ",
-      desc: "برای یک اپراتور و سایت در حال رشد",
+      desc: "برای تیم‌های کوچک و سایت در حال رشد",
       ...staticPrice(399_000, period),
       cta: "شروع رایگان",
-      limits: [
-        { label: "تعداد اپراتور", value: "۱" },
-        { label: "گفتگوی ماهانه", value: "۱٬۰۰۰" },
-        { label: "تعداد مخاطب", value: "۵۰۰" },
-        { label: "تعداد دامنه", value: "۱" },
-      ],
+      group: "human",
+      operators: 3,
+      limits: STARTUP_LIMITS_FA,
       features: [
         "ابزارک چت سایت",
         "صندوق گفتگوی مشترک و پاسخ‌های آماده",
@@ -172,16 +194,11 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
       ...staticPrice(1_490_000, period),
       cta: "شروع رایگان",
       popular: true,
-      limits: [
-        { label: "تعداد اپراتور", value: "۵" },
-        { label: "گفتگوی ماهانه", value: "۵٬۰۰۰" },
-        { label: "تعداد مخاطب", value: "۵٬۰۰۰" },
-        { label: "تعداد دامنه", value: "۲" },
-        { label: "فضای ذخیره‌سازی", value: "۵ گیگابایت" },
-      ],
+      group: "human",
+      operators: 10,
+      limits: PRO_LIMITS_FA,
       features: [
         "همه امکانات پلن استارتاپ",
-        "ایجنت هوش مصنوعی",
         "تماس صوتی و تصویری",
         "تلگرام، واتس‌اپ و اینستاگرام در صندوق گفتگو",
         "گفتگوی تیمی",
@@ -195,15 +212,12 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
       icon: Crown,
       name: "تجاری",
       desc: "برای تیم‌های بزرگ‌تر و فروشگاه‌های آنلاین",
-      ...staticPrice(5_000_000, period),
+      ...staticPrice(3_990_000, period),
       cta: "شروع رایگان",
-      limits: [
-        { label: "تعداد اپراتور", value: "نامحدود" },
-        { label: "گفتگوی ماهانه", value: "نامحدود" },
-        { label: "تعداد مخاطب", value: "نامحدود" },
-        { label: "تعداد دامنه", value: "۲" },
-        { label: "فضای ذخیره‌سازی", value: "۵۰ گیگابایت" },
-      ],
+      group: "human",
+      operators: Infinity,
+      unlimitedOperators: true,
+      limits: BUSINESS_LIMITS_FA,
       features: [
         "همه امکانات پلن حرفه‌ای",
         "مرکز تماس با ضبط تماس",
@@ -213,29 +227,76 @@ function getPlans(period: "monthly" | "yearly"): DisplayPlan[] {
         "پشتیبانی اولویت‌دار",
       ],
     },
+    {
+      slug: "startup-ai",
+      icon: Rocket,
+      name: "استارتاپ + هوش مصنوعی",
+      desc: "استارتاپ با ایجنت هوش مصنوعی",
+      ...staticPrice(599_000, period),
+      cta: "شروع رایگان",
+      group: "human_ai",
+      operators: 3,
+      limits: STARTUP_LIMITS_FA,
+      features: ["همه امکانات پلن استارتاپ", "ایجنت هوش مصنوعی"],
+    },
+    {
+      slug: "pro-ai",
+      icon: Star,
+      name: "حرفه‌ای + هوش مصنوعی",
+      desc: "حرفه‌ای با ایجنت هوش مصنوعی",
+      ...staticPrice(1_990_000, period),
+      cta: "شروع رایگان",
+      popular: true,
+      group: "human_ai",
+      operators: 10,
+      limits: PRO_LIMITS_FA,
+      features: ["همه امکانات پلن حرفه‌ای", "ایجنت هوش مصنوعی"],
+    },
+    {
+      slug: "business-ai",
+      icon: Crown,
+      name: "تجاری + هوش مصنوعی",
+      desc: "تجاری با ایجنت هوش مصنوعی",
+      ...staticPrice(5_000_000, period),
+      cta: "شروع رایگان",
+      group: "human_ai",
+      operators: Infinity,
+      unlimitedOperators: true,
+      limits: BUSINESS_LIMITS_FA,
+      features: ["همه امکانات پلن تجاری", "ایجنت هوش مصنوعی"],
+    },
   ];
 }
 
-const staticComparison = {
-  plans: ["رایگان", "استارتاپ", "حرفه‌ای", "تجاری"],
-  rows: [
-    { label: "تعداد اپراتور", values: ["۱", "۱", "۵", "نامحدود"] },
-    { label: "گفتگوی ماهانه", values: ["۱۰", "۱٬۰۰۰", "۵٬۰۰۰", "نامحدود"] },
-    { label: "تعداد مخاطب", values: ["۲۰", "۵۰۰", "۵٬۰۰۰", "نامحدود"] },
-    { label: "تعداد دامنه", values: ["۱", "۱", "۲", "۲"] },
-    { label: "ایجنت هوش مصنوعی", values: [false, false, true, true] },
-    { label: "تماس صوتی و تصویری", values: [false, false, true, true] },
-    { label: "مرکز تماس با ضبط تماس", values: [false, false, false, true] },
-    { label: "ارتباط چندکاناله (تلگرام، واتس‌اپ، اینستاگرام)", values: [false, false, true, true] },
-    { label: "گفتگوی تیمی", values: [false, false, true, true] },
-    { label: "تماس صوتی و تصویری با همکاران", values: [false, false, true, true] },
-    { label: "مدیریت مخاطبین", values: ["پایه", "پایه", "کامل", "کامل"] },
-    { label: "آنالیز وب‌سایت", values: [false, false, true, true] },
-    { label: "ابزارهای سئو و رادار برند", values: [false, false, false, true] },
-    { label: "اتصال فروشگاه (ووکامرس، اوپن‌کارت، WHMCS)", values: [false, false, false, true] },
-    { label: "دسترسی API", values: [false, false, false, true] },
-    { label: "پشتیبانی اولویت‌دار", values: [false, false, false, true] },
-  ] as { label: string; values: (string | boolean)[] }[],
+/** جدول مقایسه‌ی سه پلن یک تب (استارتاپ، حرفه‌ای، تجاری)، با یا بدون ایجنت هوش مصنوعی */
+function staticComparisonRows(ai: boolean): PlansComparison["rows"] {
+  return [
+    { label: "تعداد اپراتور", values: ["۳", "۱۰", "نامحدود"] },
+    { label: "گفتگوی ماهانه", values: ["۱٬۰۰۰", "۱۰٬۰۰۰", "نامحدود"] },
+    { label: "تعداد مخاطب", values: ["۱٬۰۰۰", "۱۰٬۰۰۰", "نامحدود"] },
+    { label: "تعداد دامنه", values: ["۱", "۱", "۱"] },
+    { label: "ایجنت هوش مصنوعی", values: [ai, ai, ai] },
+    { label: "تماس صوتی و تصویری", values: [false, true, true] },
+    { label: "مرکز تماس با ضبط تماس", values: [false, false, true] },
+    { label: "ارتباط چندکاناله (تلگرام، واتس‌اپ، اینستاگرام)", values: [false, true, true] },
+    { label: "گفتگوی تیمی", values: [false, true, true] },
+    { label: "تماس صوتی و تصویری با همکاران", values: [false, true, true] },
+    { label: "مدیریت مخاطبین", values: ["پایه", "کامل", "کامل"] },
+    { label: "آنالیز وب‌سایت", values: [false, true, true] },
+    { label: "ابزارهای سئو و رادار برند", values: [false, false, true] },
+    { label: "اتصال فروشگاه (ووکامرس، اوپن‌کارت، WHMCS)", values: [false, false, true] },
+    { label: "دسترسی API", values: [false, false, true] },
+    { label: "پشتیبانی اولویت‌دار", values: [false, false, true] },
+  ];
+}
+
+/** جدول مقایسه‌ی پلن‌های پیش‌فرض هر تب */
+const staticComparison: Record<PricingGroup, PlansComparison> = {
+  human: { plans: ["استارتاپ", "حرفه‌ای", "تجاری"], rows: staticComparisonRows(false) },
+  human_ai: {
+    plans: ["استارتاپ + هوش مصنوعی", "حرفه‌ای + هوش مصنوعی", "تجاری + هوش مصنوعی"],
+    rows: staticComparisonRows(true),
+  },
 };
 
 const PLAN_ICONS = [Zap, Star, Crown];
@@ -287,6 +348,7 @@ function mapRemotePlans(
     const isFree = plan.isFree || perMonth === 0;
     // بدون قیمت در این دوره: «تماس بگیرید» و «تماس با فروش»؛ هر پلن قیمت‌دار مثل بقیه، با هر slug
     const contactSales = !isFree && !perMonth;
+    const credit = aiCreditText(plan);
     return {
       note:
         period === "yearly" && !isFree && yearlyTotal
@@ -302,12 +364,16 @@ function mapRemotePlans(
       cta: isFree ? "شروع کنید" : contactSales ? "تماس با فروش" : "شروع رایگان",
       contactSales,
       popular: plan.popular,
-      limits: plan.limits,
+      limits: withAiCreditLimit(
+        plan.limits,
+        credit ? { label: AI_CREDIT_LABEL, value: credit } : null,
+      ),
       features: plan.features,
       group,
       // مقایسه با پلن فعلی کاربر با قیمت اصلی پلن (تومان، وگرنه دلار)
       sortPrice: isFree ? 0 : planSortPrice(plan),
       comparePrice: isFree ? 0 : planShownMonthlyPrice(plan, "IRR"),
+      operators: planOperatorCount(plan),
       unlimitedOperators: plan.unlimitedOperators === true,
       toman: isFree
         ? { monthly: 0, yearly: 0 }
@@ -417,29 +483,33 @@ function PersianPricingPage() {
   // پلن‌های پیش‌فرض سایت فقط وقتی اپ هیچ پلنی نفرستاده؛ نمایش هوش مصنوعی خاموش: تب «انسان +
   // هوش مصنوعی» و پلن‌هایش کاملاً پنهان می‌شوند (حتی اگر فهرست خالی شود، قیمت ساختگی نشان نمی‌دهیم)
   const fromApp = remoteAll.length > 0;
-  const plans = fromApp
-    ? remoteAll.filter((p) => aiEnabled || p.group !== "human_ai")
-    : stripMentions(getPlans(activePeriod), mentions);
-  // تب‌ها فقط وقتی هر دو گروه حداقل یک پلن نمایشی دارند؛ پلن‌های پیش‌فرض سایت تب ندارند
-  const groups = fromApp ? PRICING_GROUPS.filter((g) => plans.some((p) => p.group === g)) : [];
+  const plans = (fromApp ? remoteAll : stripMentions(getPlans(activePeriod), mentions)).filter(
+    (p) => aiEnabled || p.group !== "human_ai",
+  );
+  // تب‌ها فقط وقتی هر دو گروه حداقل یک پلن نمایشی دارند (پلن‌های همگام‌شده یا پیش‌فرض سایت)
+  const groups = PRICING_GROUPS.filter((g) => plans.some((p) => p.group === g));
   const tabbed = groups.length === PRICING_GROUPS.length;
   // پلن فعلی کاربر حتی اگر در تب پنهان باشد، برای مقایسه قیمت پیدا می‌شود
   const currentPlan = currentSlug
     ? (fromApp ? remoteAll : plans).find((p) => p.slug === currentSlug)
     : undefined;
-  const groupComparison = (group: PricingGroup): PlansComparison =>
-    filterComparison(
-      comparisonForGroup(remotePlans as NonNullable<typeof remotePlans>, group),
+  const groupComparison = (group: PricingGroup): PlansComparison => {
+    if (!fromApp) return filterComparison(staticComparison[group], mentions);
+    const synced = remotePlans as NonNullable<typeof remotePlans>;
+    const table = comparisonForGroup(synced, group);
+    // ردیف اعتبار هوش مصنوعی، بعد از محدودیت‌ها، وقتی حداقل یک پلن این تب اعتبار دارد
+    const credits = synced.plans
+      .filter((plan) => parsePricingGroup(plan.group) === group)
+      .map(aiCreditText);
+    return filterComparison(
+      { ...table, rows: withComparisonLimitRow(table.rows, AI_CREDIT_LABEL, credits) },
       mentions,
     );
-  // بدون تب: یک جدول مثل قبل (جدول همگام‌شده، یا اگر خالی باشد جدول پیش‌فرض سایت)
-  const singleComparison = groups[0] ? groupComparison(groups[0]) : undefined;
-  const comparison: PlansComparison =
-    fromApp && !groups[0]
-      ? { plans: [], rows: [] }
-      : singleComparison?.rows.length
-        ? singleComparison
-        : filterComparison(staticComparison, mentions);
+  };
+  // بدون تب: یک جدول، همان جدول تنها تب (همگام‌شده یا پیش‌فرض سایت)
+  const comparison: PlansComparison = groups[0]
+    ? groupComparison(groups[0])
+    : { plans: [], rows: [] };
   const base = (settings.brand.siteUrl || "").replace(/\/$/, "");
   const yearlySaving = yearlySavingPercent(plans);
 
@@ -465,8 +535,8 @@ function PersianPricingPage() {
     fromApp && typeof reportedTrial === "number" && reportedTrial > 0
       ? Math.floor(reportedTrial)
       : null;
-  // فقط با تب‌ها: گران‌ترین پلن «انسان + هوش مصنوعی» که از همه‌ی پلن‌های انسانی گران‌تر است
-  // (با قیمت و تب، نه slug)
+  // فقط با تب‌ها: پلن «انسان + هوش مصنوعی» که از همه‌ی پلن‌های انسانی اپراتور بیشتری دارد
+  // (با تعداد اپراتور و تب، نه slug)؛ با پلن‌های امروز (تجاری نامحدود) نشان داده نمی‌شود
   const biggerPlan = tabbed
     ? biggerPlanInOtherTab(
         plans.map((p) => ({ ...p, comparePrice: p.comparePrice ?? p.sortPrice })),
@@ -520,7 +590,7 @@ function PersianPricingPage() {
     ]),
   ];
 
-  // کارت‌ها به اندازه‌ی تعداد پلن‌های همان فهرست چیده می‌شوند (مثلاً چهار پلن پیش‌فرض در یک ردیف)
+  // کارت‌ها به اندازه‌ی تعداد پلن‌های همان فهرست چیده می‌شوند (مثلاً سه پلن پیش‌فرض هر تب در یک ردیف)
   const renderPlans = (list: DisplayPlan[]) =>
     list.length === 0 ? null : (
       <StaggerChildren className={planGridClass(list.length)}>
@@ -684,7 +754,7 @@ function PersianPricingPage() {
       </aside>
     );
 
-  /** زیر کارت‌های تب «پشتیبانی انسانی»: گران‌ترین پلن تب دیگر، با یک کلیک */
+  /** زیر کارت‌های تب «پشتیبانی انسانی»: پلن پراپراتورتر تب دیگر، با یک کلیک */
   const renderUpsell = () =>
     biggerPlan ? (
       <div className="-mt-10 mb-16 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">

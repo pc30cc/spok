@@ -3,15 +3,19 @@ import { useCurrentPlanSlug } from "@/lib/useCurrentPlan";
 import {
   PRICING_GROUPS,
   PRICING_GROUP_LABELS_EN,
+  aiCreditUsdShown,
   biggerPlanInOtherTab,
   comparisonForGroup,
   parseDefaultTab,
   parsePricingGroup,
   planCtaState,
+  planOperatorCount,
   planShownMonthlyPrice,
   planSortPrice,
   tabFromParam,
   tabToParam,
+  withAiCreditLimit,
+  withComparisonLimitRow,
   type PricingGroup,
   type PublicPlan,
 } from "@/lib/plans";
@@ -68,8 +72,9 @@ export interface RespokPlanTab {
 }
 
 /**
- * Pointer from the "Human support" tab to the priciest "Human + AI" plan when that plan costs
- * more (monthly, in the shown currency) than every Human plan. Chosen by price and tab only.
+ * Pointer from the "Human support" tab to a "Human + AI" plan only when that plan allows more
+ * operators than every Human plan (the most operators, then the priciest). Chosen by operators
+ * and tab only, never by slug; with the owner's lineup (Business is unlimited) it is hidden.
  */
 export interface RespokUpsell {
   planName: string;
@@ -80,6 +85,13 @@ export interface RespokUpsell {
   panelId: string;
   /** Opens that tab like a click on it, then moves focus to it and scrolls it into view. */
   show: () => void;
+}
+
+/** Each template's words for the plan's monthly AI credit row (its copy.ts). */
+export interface AiCreditCopy {
+  label: string;
+  /** "$2 (about 900 conversations)"; `conversations` is null when the app sent no estimate. */
+  value: (amount: string, conversations: string | null) => string;
 }
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -116,6 +128,27 @@ function priceOf(plan: PublicPlan, period: BillingPeriod, currency: "USD" | "Tom
         ? `Billed ${format(total)}${currency === "USD" ? "" : " Toman"} yearly`
         : "",
   };
+}
+
+/**
+ * The plan's monthly AI credit in the page's currency ("$2", "150,000 Toman") with the app's
+ * estimate of conversations, or null: no credit, or no amount in that currency (usd unknown).
+ */
+function aiCreditValue(
+  plan: PublicPlan,
+  currency: "USD" | "Toman",
+  copy: AiCreditCopy,
+): string | null {
+  const credit = plan.aiCredit;
+  if (!credit) return null;
+  const amount =
+    currency === "USD"
+      ? credit.usd
+        ? formatUsd(aiCreditUsdShown(credit.usd))
+        : null
+      : `${plain.format(credit.toman)} Toman`;
+  if (!amount) return null;
+  return copy.value(amount, credit.conversations ? plain.format(credit.conversations) : null);
 }
 
 function staticPrice(plan: (typeof STATIC_PLANS)[number], period: BillingPeriod): RespokPrice {
@@ -169,28 +202,34 @@ export function writeTabParam(group: PricingGroup) {
 }
 
 type PlanDraft = Omit<RespokPlan, "cta"> & {
-  /** Tab of a plan synced from the app; the built-in plans have none. */
-  group?: PricingGroup | undefined;
+  /** The plan's tab ("Human support" or "Human + AI"). */
+  group: PricingGroup;
   sortPrice: number;
   /** Monthly price in the shown currency (free 0, no price Infinity), for the upsell pointer. */
   comparePrice: number;
+  /** Operators allowed (Infinity = unlimited, NaN = unknown), for the upsell pointer. */
+  operators: number;
   unlimitedOperators: boolean;
 };
 
 /**
  * Plans for the English pricing page: the plans synced from the app when available
  * (US-dollar prices when the app provides them, otherwise the app's Toman prices),
- * or the site's built-in plans. Call/AI features follow the admin switches. Bale (an Iranian
+ * or the site's built-in plans (content/pricing.ts, in the same two tabs). Call/AI features follow
+ * the admin switches. Bale (an Iranian
  * messenger) is never listed on this site: plans.ts gives its key no label, and isAllowedText
  * drops any feature, limit or comparison row naming it (gating.ts, mentionsBale); a plan
  * description naming it is left out (withoutBale).
  *
- * Plans from the app sit in two tabs, "Human support" and "Human + AI" (pricing_group in
- * the app). Tabs are shown only when both have a visible plan; with AI switched off the
- * "Human + AI" plans are hidden entirely. The first tab shown is ?plans=human|ai, else
+ * Plans sit in two tabs, "Human support" and "Human + AI" (pricing_group in the app; the
+ * built-in plans' group). Tabs are shown only when both have a visible plan; with AI switched
+ * off the "Human + AI" plans are hidden entirely. The first tab shown is ?plans=human|ai, else
  * settings.plans.defaultTab.
+ *
+ * A plan with a monthly AI credit (ai_credit in the app) gets one more limit row, in the
+ * page's currency with the estimated conversations, and so does its tab's comparison table.
  */
-export function usePricingModel(data: PricingPageData) {
+export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCopy) {
   const { settings, t, callEnabled, aiEnabled } = useRespok();
   const auth = useRespokAuth();
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
@@ -219,30 +258,42 @@ export function usePricingModel(data: PricingPageData) {
   const currency: "USD" | "Toman" =
     paid.length === 0 || paid.every((p) => !!p.usdMonthly) ? "USD" : "Toman";
 
-  const fromRemote = (plan: PublicPlan & { group: PricingGroup }): PlanDraft => ({
-    slug: plan.slug,
-    name: plan.nameEn || t(plan.name),
-    // A description naming Bale is dropped (gating.ts, withoutBale), like its features.
-    description: withoutBale(plan.descriptionEn || t(plan.description)),
-    popular: plan.popular,
-    price: priceOf(plan, activePeriod, currency),
-    limits: plan.limits
-      .filter((limit) => keep(limit.label, t(limit.label)))
-      .map((limit) => ({ label: t(limit.label), value: t(limit.value) })),
-    features: plan.features
-      .filter((feature) => keep(feature, t(feature)))
-      .map((feature) => t(feature)),
-    group: plan.group,
-    // Compared with the visitor's current plan by its own price (Toman, else US dollars),
-    // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
-    sortPrice: planSortPrice(plan),
-    comparePrice: planShownMonthlyPrice(plan, currency === "USD" ? "USD" : "IRR"),
-    unlimitedOperators: plan.unlimitedOperators === true,
-  });
+  /** The AI credit of a plan as the page shows it, or null (also when AI text is not allowed). */
+  const creditOf = (plan: PublicPlan): string | null =>
+    keep(aiCreditCopy.label) ? aiCreditValue(plan, currency, aiCreditCopy) : null;
+
+  const fromRemote = (plan: PublicPlan & { group: PricingGroup }): PlanDraft => {
+    const credit = creditOf(plan);
+    return {
+      slug: plan.slug,
+      name: plan.nameEn || t(plan.name),
+      // A description naming Bale is dropped (gating.ts, withoutBale), like its features.
+      description: withoutBale(plan.descriptionEn || t(plan.description)),
+      popular: plan.popular,
+      price: priceOf(plan, activePeriod, currency),
+      // The AI credit is the third row (after operators and conversations), as on the Persian page.
+      limits: withAiCreditLimit(
+        plan.limits
+          .filter((limit) => keep(limit.label, t(limit.label)))
+          .map((limit) => ({ label: t(limit.label), value: t(limit.value) })),
+        credit ? { label: aiCreditCopy.label, value: credit } : null,
+      ),
+      features: plan.features
+        .filter((feature) => keep(feature, t(feature)))
+        .map((feature) => t(feature)),
+      group: plan.group,
+      // Compared with the visitor's current plan by its own price (Toman, else US dollars),
+      // whatever currency the page shows: plans sit in two tabs, so list position says nothing.
+      sortPrice: planSortPrice(plan),
+      comparePrice: planShownMonthlyPrice(plan, currency === "USD" ? "USD" : "IRR"),
+      operators: planOperatorCount(plan),
+      unlimitedOperators: plan.unlimitedOperators === true,
+    };
+  };
 
   const base: PlanDraft[] = remote
     ? remote.map(fromRemote)
-    : STATIC_PLANS.map((plan) => ({
+    : STATIC_PLANS.filter((plan) => aiEnabled || plan.group !== "human_ai").map((plan) => ({
         slug: plan.slug,
         name: plan.name,
         description: plan.description,
@@ -252,9 +303,11 @@ export function usePricingModel(data: PricingPageData) {
         features: plan.features
           .filter((feature) => !feature.needs || flags[`${feature.needs}Enabled`])
           .map((feature) => feature.text),
+        group: plan.group,
         sortPrice: plan.usd === null ? Infinity : plan.usd.monthly,
         comparePrice: plan.usd === null ? Infinity : plan.usd.monthly,
-        unlimitedOperators: false,
+        operators: plan.operators,
+        unlimitedOperators: plan.operators === Infinity,
       }));
 
   // The visitor's plan is looked up among all synced plans, even one in a hidden tab, so
@@ -265,8 +318,14 @@ export function usePricingModel(data: PricingPageData) {
       : base.find((plan) => plan.slug === currentSlug)
     : undefined;
   const loggedIn = !!current;
-  const allPlans: (RespokPlan & { group?: PricingGroup | undefined })[] = base.map(
-    ({ sortPrice, comparePrice: _price, unlimitedOperators: _unlimited, ...plan }) => {
+  const allPlans: (RespokPlan & { group: PricingGroup })[] = base.map(
+    ({
+      sortPrice,
+      comparePrice: _price,
+      operators: _operators,
+      unlimitedOperators: _unlimited,
+      ...plan
+    }) => {
       const state = planCtaState({ slug: plan.slug, sortPrice }, current);
       // "Contact sales" only for a plan without a price in the shown currency, never by slug.
       const contactSales = plan.price.kind === "contact";
@@ -298,25 +357,35 @@ export function usePricingModel(data: PricingPageData) {
     },
   );
 
-  /** Comparison table of one tab's plans (the app sends one per tab; older data is sliced). */
+  /**
+   * Comparison table of one tab's plans (the app sends one per tab; older data is sliced; the
+   * built-in plans have their own per tab).
+   */
   const comparisonOf = (group: PricingGroup): RespokComparison => {
+    if (!remote) {
+      const table = STATIC_COMPARISON[group];
+      return {
+        columns: table.columns,
+        rows: table.rows.filter((row) => !row.needs || flags[`${row.needs}Enabled`]),
+      };
+    }
     const synced = data.remotePlans as NonNullable<PricingPageData["remotePlans"]>;
     const members = remoteAll.filter((plan) => plan.group === group);
     const source = comparisonForGroup(synced, group);
+    const rows = source.rows
+      .filter((row) => keep(row.label, t(row.label)))
+      .map((row) => ({
+        label: t(row.label),
+        values: row.values.map((v) => (typeof v === "string" ? t(v) : v)),
+      }));
     return {
       columns: members.map((p) => p.nameEn || t(p.name)),
-      rows: source.rows
-        .filter((row) => keep(row.label, t(row.label)))
-        .map((row) => ({
-          label: t(row.label),
-          values: row.values.map((v) => (typeof v === "string" ? t(v) : v)),
-        })),
+      // The AI credit row, third like on the cards, when any plan of the tab has one.
+      rows: withComparisonLimitRow(rows, aiCreditCopy.label, members.map(creditOf)),
     };
   };
 
-  const groups = remote
-    ? PRICING_GROUPS.filter((group) => allPlans.some((plan) => plan.group === group))
-    : [];
+  const groups = PRICING_GROUPS.filter((group) => allPlans.some((plan) => plan.group === group));
   const tabs: RespokPlanTab[] =
     groups.length === PRICING_GROUPS.length
       ? groups.map((group) => ({
@@ -331,14 +400,9 @@ export function usePricingModel(data: PricingPageData) {
 
   const comparison: RespokComparison = active
     ? active.comparison
-    : remote
-      ? groups[0]
-        ? comparisonOf(groups[0])
-        : { columns: [], rows: [] }
-      : {
-          columns: STATIC_COMPARISON.columns,
-          rows: STATIC_COMPARISON.rows.filter((row) => !row.needs || flags[`${row.needs}Enabled`]),
-        };
+    : groups[0]
+      ? comparisonOf(groups[0])
+      : { columns: [], rows: [] };
 
   const selectTab = (group: PricingGroup) => {
     setActiveTab(group);
@@ -355,7 +419,7 @@ export function usePricingModel(data: PricingPageData) {
     tab.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
   };
 
-  // Only with tabs: the priciest Human + AI plan above every Human plan (by price, never slug).
+  // Only with tabs: a Human + AI plan with more operators than every Human plan (never by slug).
   const bigger = tabs.length > 0 ? biggerPlanInOtherTab(base) : undefined;
   const upsell: RespokUpsell | undefined = bigger
     ? {
