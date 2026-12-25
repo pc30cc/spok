@@ -1,4 +1,4 @@
-import { LEGAL_EFFECTIVE_DATE_EN, privacySectionsEn } from "@/lib/legal-en";
+import { PRIVACY_EFFECTIVE_DATE_EN, privacySectionsEn } from "@/lib/legal-en";
 import { RespokPage } from "@/components/respok/RespokPage";
 import { getSiteLanguage } from "@/lib/site-i18n";
 import { localizeStructuredData } from "@/lib/site-i18n";
@@ -184,7 +184,7 @@ function PersianPrivacyPage() {
           </h1>
           <p className="mb-10 text-sm text-muted-foreground">
             {english
-              ? `Effective date: ${LEGAL_EFFECTIVE_DATE_EN} · ${brand}`
+              ? `Effective date: ${PRIVACY_EFFECTIVE_DATE_EN} · ${brand}`
               : `تاریخ اجرا: ${EFFECTIVE_DATE_FA} · ${brand}`}
           </p>
         </motion.div>

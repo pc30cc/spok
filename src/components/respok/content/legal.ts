@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, Shield, Zap } from "lucide-react";
 import {
   HELP_FAQS_EN,
   LEGAL_EFFECTIVE_DATE_EN,
+  PRIVACY_EFFECTIVE_DATE_EN,
   privacySectionsEn,
   REFUND_EFFECTIVE_DATE_EN,
   refundSectionsEn,
@@ -24,7 +25,7 @@ export function getPrivacyContent(brand: string, email: string, address: string)
   return {
     title: "Privacy Policy",
     question: "What happens to my data?",
-    meta: `Effective date: ${LEGAL_EFFECTIVE_DATE_EN} · ${brand}`,
+    meta: `Effective date: ${PRIVACY_EFFECTIVE_DATE_EN} · ${brand}`,
     sections: privacySectionsEn(brand, email.trim() || SUPPORT_FALLBACK, address),
   };
 }
