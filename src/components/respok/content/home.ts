@@ -27,7 +27,7 @@ import {
 
 /*
  * Every claim below was checked against the app's source code (kindred-core-build).
- * Not offered, so never mentioned: screen sharing, Shopify/PrestaShop/plain WordPress,
+ * Not offered, so never mentioned: callback requests (in no plan), screen sharing, Shopify/PrestaShop/plain WordPress,
  * Slack, email campaigns, sales pipeline, public REST API/webhooks, SSO/2FA, audit logs,
  * white label, AI summaries, response-time reports, report export, a 7-day full trial.
  */
@@ -217,7 +217,7 @@ export function getHomeContent(flags: ContentFlags) {
             { title: "HD video", body: "720p video calls for a clear picture." },
             {
               title: "A call button for your site",
-              body: "Add a separate call widget with a live queue, callback requests, recording and call ratings.",
+              body: "Add a separate call widget with a live queue, call recording and call ratings.",
             },
           ] satisfies FeatureCopy[],
           video: {
@@ -242,7 +242,7 @@ export function getHomeContent(flags: ContentFlags) {
           {
             icon: Phone,
             title: "Call center",
-            body: "A live call queue, callback requests, call recording, transfers and call ratings, with today's call stats at a glance.",
+            body: "A live call queue, call recording, transfers and call ratings, with today's call stats at a glance.",
             needs: "call",
           },
           {
@@ -350,7 +350,7 @@ export function getHomeContent(flags: ContentFlags) {
             items: [
               "Voice and video calls from the chat",
               "Live call queue",
-              "Callback requests",
+              "Call ratings",
               "Call recordings",
               "Call widget for your site",
             ],
@@ -421,7 +421,7 @@ export function getHomeContent(flags: ContentFlags) {
           },
           {
             q: "How do voice and video calls work?",
-            a: "Invite a visitor to a call from the chat; they join in the browser, with nothing to install. For inbound calls, add the call widget to your site: it has a live queue, callback requests, recording and call ratings.",
+            a: "Invite a visitor to a call from the chat; they join in the browser, with nothing to install. For inbound calls, add the call widget to your site: it has a live queue, call recording and call ratings.",
             needs: "call",
           },
           {

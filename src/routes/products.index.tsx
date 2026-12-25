@@ -17,11 +17,7 @@ import {
 } from "@/lib/seo-meta";
 import { getIcon } from "@/lib/icon-registry";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import {
-  ScrollReveal,
-  StaggerChildren,
-  childVariant,
-} from "@/components/site/animations";
+import { ScrollReveal, StaggerChildren, childVariant } from "@/components/site/animations";
 
 export const Route = createFileRoute("/products/")({
   loader: async () => {
@@ -65,31 +61,16 @@ const TINTS = [
 // تضمین می‌کند که وقتی videoCall.enabled یا aiMarketing.enabled خاموش است، هیچ آیتم کاتالوگی که
 // عنوان/توضیحش به همان موضوع اشاره دارد در این لیست نمایش داده نشود (برای حذف کامل، بهتر است در
 // همان پنل هم از حالت انتشار خارج شود).
-const CALL_KEYWORDS = [
-  "تماس تصویری",
-  "تماس ویدیویی",
-  "ویدیویی",
-  "تماس صوتی",
-  "مرکز تماس",
-];
+const CALL_KEYWORDS = ["تماس تصویری", "تماس ویدیویی", "ویدیویی", "تماس صوتی", "مرکز تماس"];
 const AI_KEYWORDS = ["هوش مصنوعی", "دستیار هوشمند", "ایجنت"];
-function mentionsAny(
-  item: { title: string; shortDesc: string },
-  keywords: string[],
-): boolean {
-  return keywords.some(
-    (k) => item.title.includes(k) || item.shortDesc.includes(k),
-  );
+function mentionsAny(item: { title: string; shortDesc: string }, keywords: string[]): boolean {
+  return keywords.some((k) => item.title.includes(k) || item.shortDesc.includes(k));
 }
 
 function PersianProductsPage() {
   const translateText = useSiteTranslation();
 
-  const {
-    settings,
-    seoOverride,
-    categories: allCategories,
-  } = Route.useLoaderData();
+  const { settings, seoOverride, categories: allCategories } = Route.useLoaderData();
   const callEnabled = settings.videoCall.enabled;
   const aiEnabled = settings.aiMarketing.enabled;
   const categories = allCategories
@@ -132,9 +113,7 @@ function PersianProductsPage() {
     <SiteLayout settings={settings}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={safeJsonLdHtml(
-          localizeStructuredData(settings, jsonLd),
-        )}
+        dangerouslySetInnerHTML={safeJsonLdHtml(localizeStructuredData(settings, jsonLd))}
       />
 
       <section className="relative -mt-16 overflow-hidden pt-32 pb-12 sm:-mt-[4.75rem] sm:pt-[10.75rem] sm:pb-16">
@@ -157,14 +136,10 @@ function PersianProductsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <div className="mb-3 text-sm font-bold text-primary">
-              {translateText("محصولات")}
-            </div>
+            <div className="mb-3 text-sm font-bold text-primary">{translateText("محصولات")}</div>
             <h1 className="mb-6 text-3xl font-extrabold leading-[1.25] text-foreground sm:text-5xl">
               {translateText("هر چیزی که برای ")}
-              <span className="text-brand">
-                {translateText("ارتباط با مشتری")}
-              </span>{" "}
+              <span className="text-brand">{translateText("ارتباط با مشتری")}</span>{" "}
               {translateText(" نیاز دارید")}
             </h1>
             <p className="mx-auto max-w-2xl text-base leading-[1.9] text-muted-foreground sm:text-lg">
@@ -246,7 +221,7 @@ function PersianProductsPage() {
           </h2>
           <p className="mb-10 text-base leading-relaxed text-muted-foreground sm:text-lg">
             {translateText(
-              "محصولات وب‌یار برای صنایع مختلف، از فروشگاه اینترنتی تا آموزش آنلاین، به‌صورت اختصاصی چیده می‌شوند.",
+              "ببینید فروشگاه‌ها، شرکت‌های هاستینگ و تیم‌های پشتیبانی چطور از وب‌یار استفاده می‌کنند.",
             )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">

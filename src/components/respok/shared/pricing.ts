@@ -24,6 +24,7 @@ import { STATIC_COMPARISON, STATIC_PLANS } from "../content/pricing";
 import { useRespok } from "./context";
 import { isAllowedText, withoutBale } from "./gating";
 import { useRespokAuth } from "./auth";
+import { pricingDisplay, type ComparisonSection } from "./pricing-display";
 
 export type BillingPeriod = "monthly" | "yearly";
 
@@ -44,6 +45,8 @@ export interface RespokPlan {
   popular: boolean;
   price: RespokPrice;
   limits: { label: string; value: string }[];
+  /** Name of the plan before it in the list, when `features` holds only what this one adds. */
+  includes: string | undefined;
   features: string[];
   cta: {
     label: string;
@@ -57,7 +60,8 @@ export interface RespokPlan {
 
 export interface RespokComparison {
   columns: string[];
-  rows: { label: string; values: (string | boolean)[] }[];
+  /** The rows in titled groups (Capacity, AI, …). */
+  sections: ComparisonSection[];
 }
 
 /** One pricing tab ("Human support" / "Human + AI") with its own plans and comparison. */
@@ -201,7 +205,7 @@ export function writeTabParam(group: PricingGroup) {
   }
 }
 
-type PlanDraft = Omit<RespokPlan, "cta"> & {
+type PlanDraft = Omit<RespokPlan, "cta" | "includes"> & {
   /** The plan's tab ("Human support" or "Human + AI"). */
   group: PricingGroup;
   sortPrice: number;
@@ -241,6 +245,9 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
   const currentSlug = useCurrentPlanSlug(settings.plans?.apiUrl || "");
   const flags = { callEnabled, aiEnabled };
   const keep = (...texts: string[]) => isAllowedText(flags, ...texts);
+  const display = pricingDisplay(t, aiCreditCopy.label);
+  // Free trial of a new sign-up, as the app reports it; never for the built-in example plans.
+  const days = data.remotePlans?.signupTrialDays;
 
   const remoteAll = (data.remotePlans?.plans ?? []).map((plan) => ({
     ...plan,
@@ -257,6 +264,8 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
   const paid = (remote ?? []).filter((p) => !p.isFree && (p.monthly || p.usdMonthly));
   const currency: "USD" | "Toman" =
     paid.length === 0 || paid.every((p) => !!p.usdMonthly) ? "USD" : "Toman";
+
+  const trialDays = remote && typeof days === "number" && days > 0 ? Math.floor(days) : null;
 
   /** The AI credit of a plan as the page shows it, or null (also when AI text is not allowed). */
   const creditOf = (plan: PublicPlan): string | null =>
@@ -319,18 +328,28 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
     : undefined;
   const loggedIn = !!current;
   const allPlans: (RespokPlan & { group: PricingGroup })[] = base.map(
-    ({
-      sortPrice,
-      comparePrice: _price,
-      operators: _operators,
-      unlimitedOperators: _unlimited,
-      ...plan
-    }) => {
+    (
+      {
+        sortPrice,
+        comparePrice: _price,
+        operators: _operators,
+        unlimitedOperators: _unlimited,
+        ...plan
+      },
+      index,
+    ) => {
+      // Compared with the plan before it in the same tab.
+      const previous = base
+        .slice(0, index)
+        .filter((other) => other.group === plan.group)
+        .at(-1);
       const state = planCtaState({ slug: plan.slug, sortPrice }, current);
       // "Contact sales" only for a plan without a price in the shown currency, never by slug.
       const contactSales = plan.price.kind === "contact";
       return {
         ...plan,
+        limits: display.cardLimits(plan.limits),
+        ...display.cardFeatures(plan.features, previous),
         cta:
           state === "current"
             ? { label: "Your current plan", href: "", state: "current", primary: false }
@@ -348,7 +367,10 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
                       ? "Contact sales"
                       : plan.price.kind === "free"
                         ? "Get started"
-                        : "Start free",
+                        : // A paid plan starts free only while a new sign-up gets a trial.
+                          trialDays
+                          ? "Start free"
+                          : "Choose plan",
                     href: contactSales ? "/contact" : auth.ctaUrl,
                     state: "normal",
                     primary: !loggedIn && plan.popular,
@@ -366,7 +388,9 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
       const table = STATIC_COMPARISON[group];
       return {
         columns: table.columns,
-        rows: table.rows.filter((row) => !row.needs || flags[`${row.needs}Enabled`]),
+        sections: display.sections(
+          table.rows.filter((row) => !row.needs || flags[`${row.needs}Enabled`]),
+        ),
       };
     }
     const synced = data.remotePlans as NonNullable<PricingPageData["remotePlans"]>;
@@ -381,7 +405,9 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
     return {
       columns: members.map((p) => p.nameEn || t(p.name)),
       // The AI credit row, third like on the cards, when any plan of the tab has one.
-      rows: withComparisonLimitRow(rows, aiCreditCopy.label, members.map(creditOf)),
+      sections: display.sections(
+        withComparisonLimitRow(rows, aiCreditCopy.label, members.map(creditOf)),
+      ),
     };
   };
 
@@ -402,7 +428,7 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
     ? active.comparison
     : groups[0]
       ? comparisonOf(groups[0])
-      : { columns: [], rows: [] };
+      : { columns: [], sections: [] };
 
   const selectTab = (group: PricingGroup) => {
     setActiveTab(group);
@@ -430,10 +456,6 @@ export function usePricingModel(data: PricingPageData, aiCreditCopy: AiCreditCop
         show: () => showTab("human_ai"),
       }
     : undefined;
-
-  // Free trial of a new sign-up, as the app reports it; never for the built-in example plans.
-  const days = data.remotePlans?.signupTrialDays;
-  const trialDays = remote && typeof days === "number" && days > 0 ? Math.floor(days) : null;
 
   /** Arrow keys (mirrored in RTL), Home and End move between the tabs and select them. */
   const onTabKeyDown = (event: KeyboardEvent<HTMLElement>) => {

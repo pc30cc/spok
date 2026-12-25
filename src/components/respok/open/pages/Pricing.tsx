@@ -1,10 +1,16 @@
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { useContent, type ContentFlags } from "../../content";
 import { getPricingContent } from "../../content/pricing";
 import { useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
-import { usePricingModel, type RespokPlan, type RespokUpsell } from "../../shared/pricing";
+import {
+  usePricingModel,
+  type RespokComparison,
+  type RespokPlan,
+  type RespokUpsell,
+} from "../../shared/pricing";
+import { CARD_FEATURES } from "../../shared/pricing-display";
 import { Reveal } from "../../shared/Reveal";
 import { pricingJsonLd, withOverride } from "../../shared/structured";
 import type { PricingPageData } from "../../types";
@@ -29,8 +35,8 @@ type PricingCopy = ReturnType<typeof getPricingContent>;
 const pricingCopy = (f: ContentFlags) => getPricingContent(f.brand, f.callEnabled, f.aiEnabled);
 
 /** Long feature lists fold after this many items. */
-const FOLD_AFTER = 6;
-const FOLD_WHEN = 8;
+const FOLD_AFTER = CARD_FEATURES;
+const FOLD_WHEN = CARD_FEATURES;
 
 export function PricingPage(data: PricingPageData) {
   const { settings, brand } = useRespok();
@@ -476,7 +482,7 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
 
       {plan.features.length > 0 ? (
         <div className="mt-9">
-          <h4 className={label}>{copy.features}</h4>
+          <h4 className={label}>{plan.includes ? copy.includes(plan.includes) : copy.features}</h4>
           <ul id={listId} className="mt-4 grid gap-3">
             {features.map((feature) => (
               <li key={feature} className="flex items-start gap-3 text-[15px] leading-[1.5]">
@@ -518,12 +524,12 @@ function Comparison({
   plans,
   copy,
 }: {
-  comparison: { columns: string[]; rows: { label: string; values: (string | boolean)[] }[] };
+  comparison: RespokComparison;
   plans: RespokPlan[];
   copy: PricingCopy;
 }) {
   const titleId = useId();
-  if (comparison.rows.length === 0 || comparison.columns.length === 0) return null;
+  if (comparison.sections.length === 0 || comparison.columns.length === 0) return null;
   const popular = comparison.columns.map(
     (column) => plans.find((plan) => plan.name === column)?.popular === true,
   );
@@ -573,52 +579,70 @@ function Comparison({
                 </tr>
               </thead>
               <tbody>
-                {comparison.rows.map((row) => (
-                  <tr key={row.label} className="border-t border-rpk-mist">
-                    <th
-                      scope="row"
-                      className="sticky left-0 z-10 max-w-[260px] bg-white px-5 py-4 text-[15px] font-semibold text-rpk-ink sm:px-8"
-                    >
-                      {row.label}
-                    </th>
-                    {row.values.map((value, i) => (
-                      <td
-                        key={i}
-                        className={cx(
-                          cell,
-                          "text-[15px] text-rpk-ink",
-                          popular[i] && "bg-rpk-paper",
-                        )}
-                      >
-                        {typeof value === "boolean" ? (
-                          value ? (
-                            <>
-                              <span
-                                aria-hidden="true"
-                                className="inline-grid size-6 place-items-center rounded-full bg-rpk-ink text-white"
-                              >
-                                <Check className="size-3.5" strokeWidth={3} />
-                              </span>
-                              <span className="sr-only">{copy.included}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Minus aria-hidden="true" className="inline size-4 text-rpk-away" />
-                              <span className="sr-only">{copy.notIncluded}</span>
-                            </>
-                          )
-                        ) : (
-                          <span
-                            className={
-                              value.length <= 12 ? "font-rpk-mono text-[14px]" : "text-[14px]"
-                            }
+                {comparison.sections.map((section) => (
+                  <Fragment key={section.title}>
+                    {comparison.sections.length > 1 ? (
+                      <tr className="border-t border-rpk-mist bg-rpk-paper">
+                        <th
+                          scope="colgroup"
+                          colSpan={comparison.columns.length + 1}
+                          className="px-5 py-3 text-[13px] font-bold text-rpk-ink sm:px-8"
+                        >
+                          {section.title}
+                        </th>
+                      </tr>
+                    ) : null}
+                    {section.rows.map((row) => (
+                      <tr key={row.label} className="border-t border-rpk-mist">
+                        <th
+                          scope="row"
+                          className="sticky left-0 z-10 max-w-[260px] bg-white px-5 py-4 text-[15px] font-semibold text-rpk-ink sm:px-8"
+                        >
+                          {row.label}
+                        </th>
+                        {row.values.map((value, i) => (
+                          <td
+                            key={i}
+                            className={cx(
+                              cell,
+                              "text-[15px] text-rpk-ink",
+                              popular[i] && "bg-rpk-paper",
+                            )}
                           >
-                            {value}
-                          </span>
-                        )}
-                      </td>
+                            {typeof value === "boolean" ? (
+                              value ? (
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className="inline-grid size-6 place-items-center rounded-full bg-rpk-ink text-white"
+                                  >
+                                    <Check className="size-3.5" strokeWidth={3} />
+                                  </span>
+                                  <span className="sr-only">{copy.included}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Minus
+                                    aria-hidden="true"
+                                    className="inline size-4 text-rpk-away"
+                                  />
+                                  <span className="sr-only">{copy.notIncluded}</span>
+                                </>
+                              )
+                            ) : (
+                              <span
+                                className={
+                                  value.length <= 12 ? "font-rpk-mono text-[14px]" : "text-[14px]"
+                                }
+                              >
+                                {value}
+                              </span>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

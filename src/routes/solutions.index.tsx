@@ -16,11 +16,7 @@ import {
 } from "@/lib/seo-meta";
 import { getIcon } from "@/lib/icon-registry";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import {
-  ScrollReveal,
-  StaggerChildren,
-  childVariant,
-} from "@/components/site/animations";
+import { ScrollReveal, StaggerChildren, childVariant } from "@/components/site/animations";
 
 export const Route = createFileRoute("/solutions/")({
   loader: async () => {
@@ -37,9 +33,9 @@ export const Route = createFileRoute("/solutions/")({
       settings: loaderData.settings,
       path: "/solutions",
       override: loaderData.seoOverride,
-      fallbackTitle: "راه‌کارها | راه‌حل وب‌یار برای هر صنعت | وب‌یار",
+      fallbackTitle: "راه‌کارها | فروشگاه، هاستینگ، پشتیبانی و تماس | وب‌یار",
       fallbackDescription:
-        "راه‌کارهای اختصاصی وب‌یار برای فروشگاه‌های اینترنتی، کسب‌وکارهای خدماتی، استارتاپ‌ها، آموزش آنلاین و آژانس‌های املاک.",
+        "وب‌یار در عمل: پاسخ به مشتریان فروشگاه‌های اینترنتی و شرکت‌های هاستینگ، پاسخ‌گویی شبانه‌روزی با هوش مصنوعی، کار تیمی پشتیبانی و تماس از داخل سایت.",
     });
   },
   component: SolutionsPage,
@@ -55,31 +51,16 @@ const TINTS = [
 // این فیلتر با videoCall.enabled=false یا aiMarketing.enabled=false هر آیتمی که به همان موضوع
 // اشاره دارد را از این لیست پنهان می‌کند (برای حذف کامل، بهتر است در همان پنل هم از حالت انتشار
 // خارج شود).
-const CALL_KEYWORDS = [
-  "تماس تصویری",
-  "تماس ویدیویی",
-  "ویدیویی",
-  "تماس صوتی",
-  "مرکز تماس",
-];
+const CALL_KEYWORDS = ["تماس تصویری", "تماس ویدیویی", "ویدیویی", "تماس صوتی", "مرکز تماس"];
 const AI_KEYWORDS = ["هوش مصنوعی", "دستیار هوشمند", "ایجنت"];
-function mentionsAny(
-  item: { title: string; shortDesc: string },
-  keywords: string[],
-): boolean {
-  return keywords.some(
-    (k) => item.title.includes(k) || item.shortDesc.includes(k),
-  );
+function mentionsAny(item: { title: string; shortDesc: string }, keywords: string[]): boolean {
+  return keywords.some((k) => item.title.includes(k) || item.shortDesc.includes(k));
 }
 
 function PersianSolutionsPage() {
   const translateText = useSiteTranslation();
 
-  const {
-    settings,
-    seoOverride,
-    categories: allCategories,
-  } = Route.useLoaderData();
+  const { settings, seoOverride, categories: allCategories } = Route.useLoaderData();
   const callEnabled = settings.videoCall.enabled;
   const aiEnabled = settings.aiMarketing.enabled;
   const categories = allCategories
@@ -122,9 +103,7 @@ function PersianSolutionsPage() {
     <SiteLayout settings={settings}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={safeJsonLdHtml(
-          localizeStructuredData(settings, jsonLd),
-        )}
+        dangerouslySetInnerHTML={safeJsonLdHtml(localizeStructuredData(settings, jsonLd))}
       />
 
       <section className="relative -mt-16 overflow-hidden pt-32 pb-12 sm:-mt-[4.75rem] sm:pt-[10.75rem] sm:pb-16">
@@ -147,18 +126,14 @@ function PersianSolutionsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <div className="mb-3 text-sm font-bold text-primary">
-              {translateText("راه‌کارها")}
-            </div>
+            <div className="mb-3 text-sm font-bold text-primary">{translateText("راه‌کارها")}</div>
             <h1 className="mb-6 text-3xl font-extrabold leading-[1.25] text-foreground sm:text-5xl">
               {translateText("راه‌حلی مخصوص ")}
-              <span className="text-brand">
-                {translateText("کسب‌وکار شما")}
-              </span>
+              <span className="text-brand">{translateText("کسب‌وکار شما")}</span>
             </h1>
             <p className="mx-auto max-w-2xl text-base leading-[1.9] text-muted-foreground sm:text-lg">
               {translateText(
-                "وب‌یار برای هر صنعت به شکل متفاوتی به کار می‌آید. راه‌کار اختصاصی حوزه فعالیت خودتان را ببینید.",
+                "کاری که وب‌یار همین امروز برای شما انجام می‌دهد؛ بر اساس نوع کسب‌وکار یا نیازتان.",
               )}
             </p>
           </motion.div>
@@ -222,7 +197,7 @@ function PersianSolutionsPage() {
       <div className="bg-secondary/30 px-4 py-16 text-center sm:px-8 sm:py-24">
         <ScrollReveal className="mx-auto max-w-2xl">
           <h2 className="mb-4 text-2xl font-extrabold text-foreground sm:text-4xl">
-            {translateText("صنعت خودتان را پیدا نکردید؟")}
+            {translateText("نمی‌دانید از کجا شروع کنید؟")}
           </h2>
           <p className="mb-10 text-base leading-relaxed text-muted-foreground sm:text-lg">
             {translateText(

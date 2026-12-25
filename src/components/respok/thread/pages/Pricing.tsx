@@ -1,10 +1,11 @@
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { PricingPageData } from "../../types";
 import { getPricingContent } from "../../content/pricing";
 import { useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
 import { usePricingModel, type RespokPlan, type RespokUpsell } from "../../shared/pricing";
+import { CARD_FEATURES } from "../../shared/pricing-display";
 import { Reveal } from "../../shared/Reveal";
 import { pricingJsonLd, withOverride } from "../../shared/structured";
 import { THREAD_COPY } from "../copy";
@@ -26,7 +27,7 @@ import {
 type PricingCopy = ReturnType<typeof getPricingContent>;
 
 /** Features shown before "Show all features". */
-const FEATURE_PREVIEW = 6;
+const FEATURE_PREVIEW = CARD_FEATURES;
 
 function PeriodToggle({
   period,
@@ -258,7 +259,7 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
               dark ? "text-white/60" : "text-rpk-slate",
             )}
           >
-            {copy.features}
+            {plan.includes ? copy.includes(plan.includes) : copy.features}
           </h3>
           <div id={listId}>
             <CheckList items={features} size="sm" tone={dark ? "dark" : "light"} className="mt-4" />
@@ -301,7 +302,7 @@ function Comparison({
   popular: boolean[];
 }) {
   const headingId = useId();
-  if (comparison.rows.length === 0 || comparison.columns.length === 0) return null;
+  if (comparison.sections.length === 0 || comparison.columns.length === 0) return null;
   return (
     <Section tone="white" labelledBy={headingId}>
       <Container>
@@ -343,43 +344,58 @@ function Comparison({
               </tr>
             </thead>
             <tbody>
-              {comparison.rows.map((row) => (
-                <tr key={row.label} className="border-b border-rpk-mist last:border-0">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 w-[148px] bg-white px-4 py-4 text-[14px] leading-[1.4] font-medium text-rpk-ink shadow-[1px_0_0_var(--color-rpk-mist)] sm:w-auto sm:px-7 sm:text-[15px] sm:shadow-none"
-                  >
-                    {row.label}
-                  </th>
-                  {row.values.map((value, index) => (
-                    <td
-                      key={index}
-                      className={cx(
-                        "px-4 py-4 text-center text-[15px] leading-[1.4] text-rpk-ink",
-                        popular[index] && "bg-rpk-signal-soft/45",
-                      )}
-                    >
-                      {typeof value === "boolean" ? (
-                        value ? (
-                          <>
-                            <CheckDot className="mx-auto" />
-                            <span className="sr-only">{copy.included}</span>
-                          </>
-                        ) : (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="mx-auto block h-[2px] w-3 rounded-full bg-rpk-away"
-                            />
-                            <span className="sr-only">{copy.notIncluded}</span>
-                          </>
-                        )
-                      ) : (
-                        <span className="font-medium">{value}</span>
-                      )}
-                    </td>
+              {comparison.sections.map((section) => (
+                <Fragment key={section.title}>
+                  {comparison.sections.length > 1 && (
+                    <tr className="border-b border-rpk-mist bg-rpk-paper">
+                      <th
+                        scope="colgroup"
+                        colSpan={comparison.columns.length + 1}
+                        className="px-4 py-3 text-[13px] font-bold text-rpk-ink sm:px-7"
+                      >
+                        {section.title}
+                      </th>
+                    </tr>
+                  )}
+                  {section.rows.map((row) => (
+                    <tr key={row.label} className="border-b border-rpk-mist last:border-0">
+                      <th
+                        scope="row"
+                        className="sticky left-0 z-10 w-[148px] bg-white px-4 py-4 text-[14px] leading-[1.4] font-medium text-rpk-ink shadow-[1px_0_0_var(--color-rpk-mist)] sm:w-auto sm:px-7 sm:text-[15px] sm:shadow-none"
+                      >
+                        {row.label}
+                      </th>
+                      {row.values.map((value, index) => (
+                        <td
+                          key={index}
+                          className={cx(
+                            "px-4 py-4 text-center text-[15px] leading-[1.4] text-rpk-ink",
+                            popular[index] && "bg-rpk-signal-soft/45",
+                          )}
+                        >
+                          {typeof value === "boolean" ? (
+                            value ? (
+                              <>
+                                <CheckDot className="mx-auto" />
+                                <span className="sr-only">{copy.included}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="mx-auto block h-[2px] w-3 rounded-full bg-rpk-away"
+                                />
+                                <span className="sr-only">{copy.notIncluded}</span>
+                              </>
+                            )
+                          ) : (
+                            <span className="font-medium">{value}</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>

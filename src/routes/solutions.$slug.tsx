@@ -3,7 +3,7 @@ import { RespokPage } from "@/components/respok/RespokPage";
 import { getSiteLanguage } from "@/lib/site-i18n";
 import { localizeStructuredData } from "@/lib/site-i18n";
 import { useSiteTranslation } from "@/components/site/SiteLanguage";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import { ArrowRight, Check, ChevronLeft } from "lucide-react";
@@ -11,6 +11,7 @@ import { fetchSettings } from "@/lib/settings.functions";
 import { getPublicSeoPage } from "@/lib/seo.functions";
 import { getPublicCatalogItem } from "@/lib/catalog.functions";
 import { buildPageMeta, safeJsonLdHtml } from "@/lib/seo-meta";
+import { retiredCatalogPath } from "@/lib/catalog-retired";
 import { getIcon } from "@/lib/icon-registry";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { ScrollReveal } from "@/components/site/animations";
@@ -22,7 +23,11 @@ export const Route = createFileRoute("/solutions/$slug")({
       getPublicCatalogItem({ data: { type: "solution", slug: params.slug } }),
       getPublicSeoPage({ data: { path: `/solutions/${params.slug}` } }),
     ]);
-    if (!result) throw notFound();
+    if (!result) {
+      const list = retiredCatalogPath("solution", params.slug);
+      if (list) throw redirect({ href: list, statusCode: 301, reloadDocument: true });
+      throw notFound();
+    }
     return { settings, ...result, seoOverride };
   },
   head: ({ loaderData, params }) => {
@@ -86,9 +91,7 @@ function PersianSolutionDetailPage() {
     <SiteLayout settings={settings}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={safeJsonLdHtml(
-          localizeStructuredData(settings, jsonLd),
-        )}
+        dangerouslySetInnerHTML={safeJsonLdHtml(localizeStructuredData(settings, jsonLd))}
       />
 
       <section className="relative -mt-16 overflow-hidden pt-28 pb-16 sm:-mt-[4.75rem] sm:pt-[8.75rem] sm:pb-24">
@@ -110,10 +113,7 @@ function PersianSolutionDetailPage() {
               {translateText("خانه")}
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
-            <Link
-              to="/solutions"
-              className="transition-colors hover:text-foreground"
-            >
+            <Link to="/solutions" className="transition-colors hover:text-foreground">
               {translateText("راه‌کارها")}
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -241,9 +241,7 @@ function SolutionNotFound() {
   return (
     <RespokNotFoundSwitch kind="solution">
       <div className="container-page flex min-h-[50vh] flex-col items-center justify-center gap-4 py-24 text-center">
-        <h1 className="text-2xl font-extrabold text-foreground">
-          راه‌کار یافت نشد
-        </h1>
+        <h1 className="text-2xl font-extrabold text-foreground">راه‌کار یافت نشد</h1>
         <Link to="/solutions" className="text-sm text-brand hover:underline">
           بازگشت به راه‌کارها
         </Link>

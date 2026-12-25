@@ -664,7 +664,9 @@ for (const template of ["open", "thread"] as const) {
       expect(ctaOf(container, "free")).toContain("Get started");
       expect(ctaLinksOf(container, "free")).toEqual([SIGNUP]);
       for (const slug of ["startup", "pro", "business", "enterprise"]) {
-        expect(ctaOf(container, slug)).toContain("Start free");
+        // No plan has a trial here, so a paid plan is chosen, not started for free.
+        expect(ctaOf(container, slug)).toContain("Choose plan");
+        expect(ctaOf(container, slug)).not.toContain("Start free");
         expect(ctaOf(container, slug)).not.toContain("Contact sales");
         expect(ctaLinksOf(container, slug)).toEqual([SIGNUP]);
       }
@@ -684,7 +686,7 @@ for (const template of ["open", "thread"] as const) {
       });
       expect(ctaOf(container, "custom")).toContain("Contact sales");
       expect(ctaLinksOf(container, "custom")).toEqual(["/contact"]);
-      expect(ctaOf(container, "startup")).toContain("Start free");
+      expect(ctaOf(container, "startup")).toContain("Choose plan");
     });
 
     it("sends a signed-in visitor's upgrades to the panel, never to /contact", () => {
@@ -702,16 +704,16 @@ for (const template of ["open", "thread"] as const) {
       }
     });
 
-    it("gives the built-in Business plan the same Start free button", () => {
+    it("gives the built-in Pro plan the same Choose plan button", () => {
       const { container } = renderRoute(pricingEntry, "en", template, { tweak: withSignup });
-      const business = [...container.querySelectorAll("article")].find(
-        (card) => card.querySelector("h2, h3")?.textContent?.trim() === "Business",
+      const pro = [...container.querySelectorAll("article")].find(
+        (card) => card.querySelector("h2, h3")?.textContent?.trim() === "Pro",
       );
-      expect(business?.textContent).toContain("Start free");
-      expect(business?.textContent).not.toContain("Contact sales");
-      expect(
-        [...(business?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
-      ).toEqual([SIGNUP]);
+      expect(pro?.textContent).toContain("Choose plan");
+      expect(pro?.textContent).not.toContain("Contact sales");
+      expect([...(pro?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
+        SIGNUP,
+      ]);
     });
   });
 }
@@ -1310,86 +1312,55 @@ for (const template of ["open", "thread"] as const) {
       await loadRespokTemplate(template);
     });
 
-    it("shows the six-plan lineup in two tabs, in US dollars, when the app sends no plans", () => {
+    it("shows Free, Growth and Pro in one list, in US dollars, when the app sends no plans", () => {
       const { container } = renderRoute(pricingEntry, "en", template);
       const text = container.textContent ?? "";
+      const cards = [...container.querySelectorAll("article")];
       const name = (card: Element) => card.querySelector("h2, h3")?.textContent?.trim();
-      const tabs = [...container.querySelectorAll('[role="tab"]')];
-      expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["Human support", "Human + AI"]);
-      const human = container.querySelector("#plans-panel-human") as HTMLElement;
-      const ai = container.querySelector("#plans-panel-ai") as HTMLElement;
-      // Each tab's plans in the app's order: the card heading is the plan name. No Free plan.
-      expect([...human.querySelectorAll("article")].map(name)).toEqual([
-        "Startup",
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect(cards.map(name)).toEqual(["Free", "Growth", "Pro"]);
+      expect(cards.map((card) => card.textContent?.match(/\$\d+/)?.[0])).toEqual([
+        undefined, // reads "Free"
+        "$19",
+        "$39",
+      ]);
+      expect(cards.filter((c) => c.textContent?.includes("Most popular")).map(name)).toEqual([
         "Pro",
-        "Business",
       ]);
-      expect([...ai.querySelectorAll("article")].map(name)).toEqual([
-        "Startup + AI",
-        "Pro + AI",
-        "Business + AI",
+      expect(cards.map((card) => limitRowsOf(card)[0])).toEqual([
+        ["Operators", "2"],
+        ["Operators", "10"],
+        ["Operators", "15"],
       ]);
-      expect(text).not.toMatch(/\bFree\b(?! trial)/);
-      const priceOf = (panel: HTMLElement) =>
-        [...panel.querySelectorAll("article")].map((card) => card.textContent?.match(/\$\d+/)?.[0]);
-      expect(priceOf(human)).toEqual(["$12", "$29", "$59"]);
-      expect(priceOf(ai)).toEqual(["$19", "$39", "$79"]);
+      // A paid card lists only what it adds to the plan before it.
+      expect(cards[1]?.textContent).toContain("Everything in Free, plus");
+      expect(cards[2]?.textContent).toContain("Everything in Growth, plus");
+      expect(cards[2]?.textContent).not.toContain("Knowledge base");
+      expect(comparisonRow(container, "AI assistant")).toEqual([
+        "Not included",
+        "Included",
+        "Included",
+      ]);
+      expect(comparisonRow(container, "Operators")).toEqual(["2", "10", "15"]);
       expect(text).not.toContain("Toman");
-      expect(text).not.toContain("Enterprise");
-      // "Most popular" on Pro and Pro + AI, once per tab.
-      const popular = (panel: HTMLElement) =>
-        [...panel.querySelectorAll("article")]
-          .filter((card) => card.textContent?.includes("Most popular"))
-          .map(name);
-      expect(popular(human)).toEqual(["Pro"]);
-      expect(popular(ai)).toEqual(["Pro + AI"]);
-      // Operators: 3, 10 and unlimited; the "+ AI" plans as their base plan; one domain each.
-      for (const panel of [human, ai]) {
-        const cards = [...panel.querySelectorAll("article")];
-        expect(cards.map((card) => limitRowsOf(card)[0])).toEqual([
-          ["Operators", "3"],
-          ["Operators", "10"],
-          ["Operators", "Unlimited"],
-        ]);
-        for (const card of cards)
-          expect(limitRowsOf(card).find(([label]) => label === "Domains")).toEqual([
-            "Domains",
-            "1",
-          ]);
-      }
-      // Business is everything without AI; each "+ AI" plan has the AI agent.
-      for (const card of human.querySelectorAll("article"))
-        expect(card.textContent).not.toContain("AI agent");
-      expect(comparisonRow(human, "AI agent")).toEqual([
-        "Not included",
-        "Not included",
-        "Not included",
-      ]);
-      for (const card of ai.querySelectorAll("article"))
-        expect(card.textContent).toContain("AI agent");
-      expect(ai.querySelectorAll("table thead th")).toHaveLength(4);
-      expect(comparisonRow(ai, "Operators")).toEqual(["3", "10", "Unlimited"]);
-      // No pointer: no Human + AI plan has more operators than Business (unlimited).
       expect(text).not.toContain("Bigger team?");
-      // Never a trial banner for the built-in plans.
       expect(text).not.toContain("Try everything free");
       expect(text).not.toMatch(/bale/i);
     });
 
-    it("shows only the three Human support plans, without tabs, when AI is switched off", () => {
+    it("keeps the built-in plans, without their AI features, when AI is switched off", () => {
       const { container } = renderRoute(pricingEntry, "en", template, {
         tweak: (settings) => {
           settings.aiMarketing.enabled = false;
         },
       });
-      expect(container.querySelector('[role="tablist"]')).toBeNull();
       expect(
         [...container.querySelectorAll("article")].map((card) =>
           card.querySelector("h2, h3")?.textContent?.trim(),
         ),
-      ).toEqual(["Startup", "Pro", "Business"]);
+      ).toEqual(["Free", "Growth", "Pro"]);
       expect(container.querySelector("table")).not.toBeNull();
-      expect(container.textContent).not.toContain("AI");
+      expect(container.textContent).not.toMatch(/\bAI\b/);
     });
 
     it("works the yearly saving out from the built-in prices (yearly = 10x monthly)", () => {
@@ -1410,7 +1381,7 @@ for (const template of ["open", "thread"] as const) {
         },
       });
       const text = container.textContent ?? "";
-      expect(text).toContain("Startup");
+      expect(text).toContain("Growth");
       expect(text).not.toContain("AI agent");
       expect(text).not.toContain("Voice and video calls");
       expect(text).not.toContain("Call center");
@@ -1588,6 +1559,9 @@ function withAiCredit(): RemotePlans {
   ]);
 }
 
+/** The credit follows Operators, or leads when the plan lists none. */
+const CREDIT_ROW = FOUR_LIMITS_FA.some((limit) => limit.label.includes("اپراتور")) ? 1 : 0;
+
 /** [label, value] of each limit row of an English plan card. */
 function limitRowsOf(card: Element | null | undefined): [string, string][] {
   return [...(card?.querySelectorAll("dl > div") ?? [])].map((row) => [
@@ -1622,12 +1596,12 @@ for (const template of ["open", "thread"] as const) {
       await loadRespokTemplate(template);
     });
 
-    it("lists the credit in US dollars with the conversations, third among the limits", () => {
+    it("lists the credit in US dollars with the conversations, ahead of the other limits", () => {
       const { container } = renderRoute(pricingEntry, "en", template, {
         remotePlans: withAiCredit(),
       });
       const start = limitRowsOf(englishCard(container, "ai-start"));
-      expect(start[2]).toEqual(["Monthly AI credit", "$2 (about 300 conversations)"]);
+      expect(start[CREDIT_ROW]).toEqual(["Monthly AI credit", "$2 (about 300 conversations)"]);
       expect(start).toHaveLength(5);
       // No dollar amount from the app, or no credit at all: no row.
       for (const slug of ["ai-pro", "ai-none", "h-pro"])
@@ -1653,7 +1627,7 @@ for (const template of ["open", "thread"] as const) {
         p.slug === "ai-none" ? { ...p, usdMonthly: null, usdYearly: null } : p,
       );
       const { container } = renderRoute(pricingEntry, "en", template, { remotePlans: plans });
-      expect(limitRowsOf(englishCard(container, "ai-start"))[2]).toEqual([
+      expect(limitRowsOf(englishCard(container, "ai-start"))[CREDIT_ROW]).toEqual([
         "Monthly AI credit",
         "150,000 Toman (about 300 conversations)",
       ]);
