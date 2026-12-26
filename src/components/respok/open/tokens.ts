@@ -35,8 +35,8 @@ export function buttonClass(
 }
 
 /**
- * Mirrors a button's bubble: square corner bottom-left. "Log in" wears it next to "Start
- * free", so the pair reads as two sides of one conversation.
+ * Mirrors a button's bubble: square corner bottom-left. The header's "Log in" and "Start
+ * free" wear it.
  */
 export const LEFT_TAIL = "!rounded-br-[22px] !rounded-bl-[6px]";
 

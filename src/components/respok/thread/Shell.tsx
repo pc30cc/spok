@@ -25,7 +25,7 @@ import {
   type NavLinkItem,
 } from "../shared/nav";
 import { THREAD_COPY } from "./copy";
-import { SHAPE, cx } from "./classes";
+import { LEFT_TAIL, SHAPE, cx } from "./classes";
 import { ActionButton, ActionLink, Container, Eyebrow, Exchange, QuestionPill } from "./ui";
 import { Reveal } from "../shared/Reveal";
 
@@ -499,7 +499,7 @@ function MobileSheet({
               {auth.signupUrl && (
                 <ActionLink
                   href={auth.signupUrl}
-                  className={cx("w-full", !auth.loginUrl && "col-span-2")}
+                  className={cx("w-full", LEFT_TAIL, !auth.loginUrl && "col-span-2")}
                 >
                   {auth.labels.signup}
                 </ActionLink>
@@ -633,7 +633,7 @@ function Header() {
                 <ActionLink
                   href={auth.signupUrl}
                   size="sm"
-                  className="!hidden !h-11 min-[360px]:!inline-flex sm:!px-5"
+                  className={cx("!hidden !h-11 min-[360px]:!inline-flex sm:!px-5", LEFT_TAIL)}
                 >
                   {auth.labels.signup}
                 </ActionLink>

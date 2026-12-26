@@ -21,6 +21,12 @@ export const SHAPE = {
   answerSoft: "rounded-[22px] rounded-ee-[6px]",
 } as const;
 
+/**
+ * Moves an answer pill's tail to the bottom-start corner. The header's "Start free" wears
+ * it, so it points the same way as "Log in" beside it.
+ */
+export const LEFT_TAIL = "!rounded-ee-full !rounded-es-[4px]";
+
 export type ActionVariant = "primary" | "secondary" | "ghost" | "outline" | "text";
 export type ActionSize = "sm" | "md" | "lg";
 

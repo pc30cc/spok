@@ -394,7 +394,12 @@ function AuthActions({ layout }: { layout: "bar" | "sheet" }) {
   return (
     <div className={sheet ? "grid gap-3" : "flex items-center gap-2"}>
       {sheet && auth.signupUrl ? (
-        <ActionLink to={auth.signupUrl} variant="primary" size="lg" className="w-full">
+        <ActionLink
+          to={auth.signupUrl}
+          variant="primary"
+          size="lg"
+          className={cx("w-full", LEFT_TAIL)}
+        >
           {auth.labels.signup}
         </ActionLink>
       ) : null}
@@ -422,7 +427,7 @@ function AuthActions({ layout }: { layout: "bar" | "sheet" }) {
         )
       ) : null}
       {!sheet && auth.signupUrl ? (
-        <ActionLink to={auth.signupUrl} variant="primary" size="sm">
+        <ActionLink to={auth.signupUrl} variant="primary" size="sm" className={LEFT_TAIL}>
           {auth.labels.signup}
         </ActionLink>
       ) : null}
