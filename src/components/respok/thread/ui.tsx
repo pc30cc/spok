@@ -427,7 +427,7 @@ export function PageOpener({
   return (
     <section className={cx("relative overflow-hidden bg-white", className)}>
       {!aside && <OpenerMark compact={!!children} />}
-      <Container className="relative pt-10 pb-12 sm:pt-12 sm:pb-14 lg:pt-14 lg:pb-16">
+      <Container className="relative pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
         {aside ? (
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-center lg:gap-16">
             {text}
@@ -665,7 +665,7 @@ export function Section({
       aria-labelledby={labelledBy}
       aria-label={label}
       className={cx(
-        "relative scroll-mt-24 py-14 sm:py-16 lg:py-20",
+        "relative scroll-mt-24 py-20 sm:py-24 lg:py-28",
         tone === "white" && "bg-white",
         tone === "paper" && "bg-rpk-paper",
         tone === "ink" && "bg-rpk-ink text-white",

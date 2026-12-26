@@ -294,7 +294,7 @@ function stripPostContent(
   }
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`public pages in English (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);
@@ -401,7 +401,7 @@ function ctaOf(container: HTMLElement, slug: string): string {
   return card?.textContent ?? "";
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`pricing tabs (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);
@@ -646,7 +646,7 @@ function ctaLinksOf(container: HTMLElement, slug: string): string[] {
   return [...(card?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href") ?? "");
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`pricing calls to action (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);
@@ -972,7 +972,7 @@ function stubBrowser() {
   return scroll;
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`free trial and bigger-team pointer (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);
@@ -1306,7 +1306,7 @@ function withBale(plans: RemotePlans): RemotePlans {
   };
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`built-in plans and Bale (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);
@@ -1590,7 +1590,7 @@ function comparisonRow(scope: Element, label: string): string[] | undefined {
     : undefined;
 }
 
-for (const template of ["open", "thread"] as const) {
+for (const template of ["open", "open-compact", "thread"] as const) {
   describe(`monthly AI credit (${template} template)`, () => {
     beforeAll(async () => {
       await loadRespokTemplate(template);

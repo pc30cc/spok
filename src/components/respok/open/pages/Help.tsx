@@ -202,24 +202,24 @@ export function HelpPage(_: LegalPageData) {
       </Container>
 
       {/* 02 · FAQ */}
-      <Container className="pb-14 sm:pb-20">
+      <Container className="pb-16 sm:pb-24 compact:pb-14 compact:sm:pb-20">
         <SectionHeader index="02" eyebrow={OPEN_COPY.help.faq} title={copy.faqTitle} />
         <ol className="mt-10">
           {copy.faqs.map((faq, index) => (
             <li
               key={faq.q}
-              className="grid gap-x-10 gap-y-3 border-b border-rpk-mist py-7 md:grid-cols-[56px_minmax(0,1fr)] md:py-7 lg:grid-cols-[56px_minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0 [&>*]:wrap-anywhere"
+              className="grid gap-x-10 gap-y-3 border-b border-rpk-mist py-7 md:grid-cols-12 md:py-9 compact:md:grid-cols-[56px_minmax(0,1fr)] compact:md:py-7 compact:lg:grid-cols-[56px_minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0 [&>*]:wrap-anywhere"
             >
               <span
                 aria-hidden="true"
-                className="font-rpk-mono text-[13px] tracking-[0.06em] text-rpk-slate md:pt-1.5"
+                className="font-rpk-mono text-[13px] tracking-[0.06em] text-rpk-slate md:col-span-4 md:pt-1.5 lg:col-span-3 compact:col-auto"
               >
                 {pad(index + 1)}
               </span>
-              <h3 className="text-[20px] leading-[1.3] font-bold tracking-[-0.01em] text-rpk-ink">
+              <h3 className="text-[20px] leading-[1.3] font-bold tracking-[-0.01em] text-rpk-ink md:col-span-8 lg:col-span-3 compact:col-auto">
                 {faq.q}
               </h3>
-              <p className="text-[17px] leading-[1.65] text-rpk-slate md:col-start-2 lg:col-start-auto">
+              <p className="text-[17px] leading-[1.65] text-rpk-slate md:col-span-8 md:col-start-5 lg:col-span-6 lg:col-start-auto compact:col-auto compact:md:col-start-2 compact:lg:col-start-auto">
                 {faq.a}
               </p>
             </li>
@@ -229,7 +229,7 @@ export function HelpPage(_: LegalPageData) {
 
       {/* 03 · Closing: a big bubble with the dot outside its corner. */}
       {email ? (
-        <Container className="pb-16 sm:pb-20">
+        <Container className="pb-24 sm:pb-32 compact:pb-16 compact:sm:pb-20">
           <Reveal effect="corner">
             <div className="relative mr-6 sm:mr-8">
               <Card

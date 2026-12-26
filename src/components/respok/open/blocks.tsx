@@ -121,7 +121,9 @@ export function CtaBubble({
           size={big ? "2xl" : "xl"}
           className={cx(
             "relative isolate overflow-hidden",
-            big ? "px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16" : "p-8 sm:p-12 lg:p-14",
+            big
+              ? "px-7 py-12 sm:px-12 sm:py-16 lg:px-20 lg:py-24 compact:py-10 compact:sm:py-14 compact:lg:px-16 compact:lg:py-16"
+              : "p-8 sm:p-12 lg:p-14",
           )}
         >
           {big ? (
@@ -129,8 +131,14 @@ export function CtaBubble({
           ) : (
             <BubbleGlyph className="absolute -top-[46%] right-[4%] -z-10 hidden w-[300px] text-rpk-ink-soft lg:block" />
           )}
-          <div className={cx(big ? "xl:grid" : "lg:grid", "grid-cols-12 items-end gap-10")}>
-            <div className="col-span-8">
+          <div
+            className={cx(
+              big
+                ? "max-w-[880px] compact:max-w-none compact:grid-cols-12 compact:items-end compact:gap-10 compact:xl:grid"
+                : "lg:grid lg:grid-cols-12 lg:items-end lg:gap-10",
+            )}
+          >
+            <div className={big ? "col-span-8" : "lg:col-span-8"}>
               {lead}
               {eyebrow ? (
                 <Eyebrow surface="ink" {...(index ? { index } : {})}>
@@ -143,7 +151,7 @@ export function CtaBubble({
                   "font-extrabold text-balance text-white",
                   eyebrow ? "mt-5" : "",
                   big
-                    ? "text-[40px] leading-[1.02] tracking-[-0.035em] sm:text-[52px] lg:text-[64px]"
+                    ? "text-[40px] leading-[1.02] tracking-[-0.035em] sm:text-[56px] lg:text-[76px] compact:sm:text-[52px] compact:lg:text-[64px]"
                     : "text-[30px] leading-[1.08] tracking-[-0.025em] sm:text-[38px]",
                 )}
               >
@@ -165,8 +173,9 @@ export function CtaBubble({
             <div
               className={cx(
                 "flex flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap",
-                "col-span-4 mt-8",
-                big ? "xl:mt-0 xl:justify-end" : "lg:mt-0 lg:justify-end",
+                big
+                  ? "col-span-4 mt-10 compact:mt-8 compact:xl:mt-0 compact:xl:justify-end"
+                  : "mt-8 lg:col-span-4 lg:mt-0 lg:justify-end",
               )}
             >
               {actions}

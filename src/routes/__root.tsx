@@ -28,6 +28,7 @@ import {
   isEnglishChrome,
   getEnglishBrandName,
   getEnglishTemplate,
+  getEnglishTemplateFamily,
   type SiteSettings,
 } from "../lib/settings";
 import { loadRespokTemplate } from "@/components/respok/registry";
@@ -194,8 +195,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       const settings = loaderData?.settings;
       const base = (settings?.brand.siteUrl || "").replace(/\/$/, "");
       const englishSite = !!settings && getSiteLanguage(settings) === "en";
-      // Respok brand assets for the active English template (public/respok/<template>/).
-      const respok = settings && englishSite ? `/respok/${getEnglishTemplate(settings)}` : "";
+      // Respok brand assets for the active English template (public/respok/<family>/).
+      const respok = settings && englishSite ? `/respok/${getEnglishTemplateFamily(getEnglishTemplate(settings))}` : "";
       const twitterHandle = settings?.seo.twitterHandle
         ? settings.seo.twitterHandle.startsWith("@")
           ? settings.seo.twitterHandle

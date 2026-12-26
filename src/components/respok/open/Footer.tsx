@@ -148,7 +148,10 @@ export function OpenFooter() {
       </Container>
 
       {/* Giant cropped wordmark, like the bottom of a book cover. */}
-      <div aria-hidden="true" className="pointer-events-none relative -mt-2 -mb-[13vw] select-none">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative -mb-[7vw] select-none compact:-mt-2 compact:-mb-[13vw]"
+      >
         <Container>
           <RespokLogo
             concept="open"

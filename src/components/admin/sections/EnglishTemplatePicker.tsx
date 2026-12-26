@@ -14,6 +14,11 @@ const INFO: Record<EnglishTemplate, { title: string; description: string }> = {
     description:
       "طراحی ادیتوریال و تیره بر پایه لوگوی Open: هر سطح یک حباب گفتگو با یک گوشه صاف است که به نقطه مرجانی اشاره می‌کند.",
   },
+  "open-compact": {
+    title: "Open فشرده — زیرقالب Open",
+    description:
+      "همان طراحی Open با فضای خالی کمتر: ردیف‌های پر، تیتر و توضیح کنار هم و صفحه‌های کوتاه‌تر.",
+  },
   thread: {
     title: "Thread — رشته گفتگو",
     description:
@@ -32,6 +37,25 @@ function Preview({ template }: { template: EnglishTemplate }) {
         <div className="mt-3 h-4 w-16 rounded-[8px] rounded-br-[2px] bg-[#FF5A3C]" />
         <div className="absolute -right-6 bottom-[-28px] h-24 w-24 rounded-full rounded-br-[6px] bg-[#29264a]" />
         <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-[#FF5A3C]" />
+      </div>
+    );
+  if (template === "open-compact")
+    return (
+      <div dir="ltr" className="h-28 overflow-hidden rounded-lg bg-[#16142B] p-3">
+        <RespokLogo concept="open" colorway="reversed" height={16} />
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex-1">
+            <div className="h-2.5 w-full rounded-full bg-white/90" />
+            <div className="mt-1.5 h-2.5 w-2/3 rounded-full bg-white/90" />
+            <div className="mt-2 h-4 w-14 rounded-[8px] rounded-br-[2px] bg-[#FF5A3C]" />
+          </div>
+          <div className="h-12 flex-1 rounded-[10px] rounded-br-[2px] bg-white/90" />
+        </div>
+        <div className="mt-2 flex gap-1.5">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="h-4 flex-1 rounded-[5px] rounded-br-[1px] bg-[#29264a]" />
+          ))}
+        </div>
       </div>
     );
   return (
@@ -63,7 +87,7 @@ export function EnglishTemplatePicker({
         <Palette className="h-4 w-4" /> قالب سایت انگلیسی (Respok)
       </h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        نسخه انگلیسی سایت با برند Respok و یکی از دو قالب زیر نمایش داده می‌شود؛ هر دو قالب همه
+        نسخه انگلیسی سایت با برند Respok و یکی از قالب‌های زیر نمایش داده می‌شود؛ همه قالب‌ها همه
         صفحات و محتوای سایت را دارند. با یک کلیک قالب عوض و ذخیره می‌شود. نام برند در متن‌ها:{" "}
         <span dir="ltr" className="font-medium text-foreground">
           {getRespokBrandName(settings)}
@@ -75,7 +99,7 @@ export function EnglishTemplatePicker({
       <div
         role="radiogroup"
         aria-label="قالب سایت انگلیسی"
-        className="mt-4 grid gap-3 sm:grid-cols-2"
+        className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
       >
         {ENGLISH_TEMPLATES.map((template) => {
           const selected = template === active;

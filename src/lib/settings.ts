@@ -199,15 +199,22 @@ export interface SearchConsoleSettings {
   lastReport: string;
 }
 
-/** The two English (Respok) site templates, one per brand-kit logo direction. */
-export type EnglishTemplate = "open" | "thread";
-export const ENGLISH_TEMPLATES: readonly EnglishTemplate[] = ["open", "thread"];
+/**
+ * The English (Respok) site templates: one per brand-kit logo direction, plus
+ * "open-compact", a layout of Open with less empty space.
+ */
+export type EnglishTemplate = "open" | "open-compact" | "thread";
+export const ENGLISH_TEMPLATES: readonly EnglishTemplate[] = [
+  "open",
+  "open-compact",
+  "thread",
+];
 
 export interface LocalizationSettings {
   language: "fa" | "en";
   /** English versions of editor-managed content, keyed by the original text. */
   english: Record<string, string>;
-  /** Design of the English site: "open" (bubble + dot) or "thread" (message pills). */
+  /** Design of the English site: "open" (bubble + dot), "open-compact" (its compact layout) or "thread" (message pills). */
   englishTemplate?: EnglishTemplate | undefined;
 }
 
@@ -401,7 +408,13 @@ export function isEnglishChrome(
 
 /** قالب سایت انگلیسی (Respok)؛ مقدار نامعتبر یا خالی یعنی قالب پیش‌فرض Open. */
 export function getEnglishTemplate(settings: SiteSettings): EnglishTemplate {
-  return settings.localization?.englishTemplate === "thread" ? "thread" : "open";
+  const template = settings.localization?.englishTemplate;
+  return template && ENGLISH_TEMPLATES.includes(template) ? template : "open";
+}
+
+/** Brand-kit direction of a template: its logo, icons and styles ("open-compact" is Open's). */
+export function getEnglishTemplateFamily(template: EnglishTemplate): "open" | "thread" {
+  return template === "thread" ? "thread" : "open";
 }
 
 /** نام برند برای صفحات انگلیسی؛ اگر تنظیم نشده باشد به Webyar برمی‌گردد. */
@@ -458,8 +471,8 @@ export function mergeSettings(
   result.localization.language =
     stored.localization?.language === "en" ? "en" : "fa";
   result.localization.english = { ...stored.localization?.english };
-  if (stored.localization?.englishTemplate === "thread")
-    result.localization.englishTemplate = "thread";
+  const template = getEnglishTemplate(result);
+  if (template !== "open") result.localization.englishTemplate = template;
   else delete result.localization.englishTemplate;
   // ai.openai/ai.gemini باید عمیق ادغام شوند تا ذخیره جزئی یکی، فیلدهای دیگری را پاک نکند
   if (stored.ai?.openai) Object.assign(result.ai.openai, stored.ai.openai);

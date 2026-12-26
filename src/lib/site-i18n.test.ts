@@ -9,6 +9,7 @@ import {
   DEFAULT_SETTINGS,
   getEnglishBrandName,
   getEnglishTemplate,
+  getEnglishTemplateFamily,
   isEnglishChrome,
   mergeSettings,
 } from "./settings";
@@ -155,6 +156,11 @@ describe("site language", () => {
       localization: { language: "en", english: {}, englishTemplate: "thread" },
     });
     expect(getEnglishTemplate(thread)).toBe("thread");
+    const compact = mergeSettings({
+      localization: { language: "en", english: {}, englishTemplate: "open-compact" },
+    });
+    expect(getEnglishTemplate(compact)).toBe("open-compact");
+    expect(getEnglishTemplateFamily("open-compact")).toBe("open");
     const invalid = mergeSettings({
       localization: {
         language: "en",

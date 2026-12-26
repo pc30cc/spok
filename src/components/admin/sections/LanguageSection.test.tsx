@@ -110,7 +110,7 @@ describe("one-click site language", () => {
 });
 
 describe("English template picker", () => {
-  it("shows both Respok templates and saves the chosen one in one click", () => {
+  it("shows every Respok template and saves the chosen one in one click", () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.localization.language = "en";
     const onTemplate = vi.fn();
@@ -124,8 +124,8 @@ describe("English template picker", () => {
       />,
     );
     const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    const open = screen.getByRole("radio", { name: /Open/ });
+    expect(radios).toHaveLength(3);
+    const open = screen.getByRole("radio", { name: /Open —/ });
     const thread = screen.getByRole("radio", { name: /Thread/ });
     expect(open.getAttribute("aria-checked")).toBe("true");
     expect(thread.getAttribute("aria-checked")).toBe("false");
@@ -133,5 +133,7 @@ describe("English template picker", () => {
     expect(onTemplate).not.toHaveBeenCalled();
     fireEvent.click(thread);
     expect(onTemplate).toHaveBeenCalledWith("thread");
+    fireEvent.click(screen.getByRole("radio", { name: /Open فشرده/ }));
+    expect(onTemplate).toHaveBeenLastCalledWith("open-compact");
   });
 });

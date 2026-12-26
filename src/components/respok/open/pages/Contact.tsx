@@ -95,7 +95,7 @@ export function ContactPage(_: ContactPageData) {
         contentClassName="lg:max-w-[38%]"
       />
 
-      <Container className="relative pb-16 sm:pb-20">
+      <Container className="relative pb-24 sm:pb-32 compact:pb-16 compact:sm:pb-20">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-10">
           {/* The form is the chat panel: square corner at the bottom-right, the dot just outside. */}
           <div className="relative -mt-10 mr-6 min-w-0 sm:-mt-14 sm:mr-8 lg:order-2 lg:col-span-7 lg:col-start-6 lg:-mt-72">

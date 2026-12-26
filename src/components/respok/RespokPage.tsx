@@ -3,7 +3,7 @@ import { CallCenterWidget } from "@/components/site/CallCenterWidget";
 import { ChatWidget } from "@/components/site/ChatWidget";
 import { buildSiteJsonLd } from "@/components/site/SiteLayout";
 import type { ComponentType } from "react";
-import { getEnglishTemplate } from "@/lib/settings";
+import { getEnglishTemplate, getEnglishTemplateFamily } from "@/lib/settings";
 import { RespokProvider } from "./shared/context";
 import { JsonLd } from "./shared/JsonLd";
 import { useRespokTemplate } from "./registry";
@@ -11,7 +11,7 @@ import type { RespokPageKey, RespokPageProps } from "./types";
 
 /**
  * Entry point used by every public route when the site language is English: renders
- * the active Respok template (Open or Thread) around the requested page.
+ * the active Respok template (Open, Open Compact or Thread) around the requested page.
  */
 export function RespokPage<K extends RespokPageKey>({
   page,
@@ -31,7 +31,7 @@ export function RespokPage<K extends RespokPageKey>({
         dir="ltr"
         lang="en"
         data-template={template}
-        className={`respok respok-${template} relative flex min-h-dvh flex-col overflow-x-clip`}
+        className={`respok respok-${getEnglishTemplateFamily(template)} relative flex min-h-dvh flex-col overflow-x-clip`}
       >
         <JsonLd data={buildSiteJsonLd(settings)} />
         <AdsMeasurementConsent english />

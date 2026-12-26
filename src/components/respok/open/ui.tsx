@@ -8,7 +8,13 @@ import type { CSSProperties, ElementType, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RESPOK_SYMBOL } from "../RespokLogo";
+import { useRespok } from "../shared/context";
 import { buttonClass, cx, displayClass } from "./tokens";
+
+/** The "Open Compact" template: the same pages with fuller rows and less empty space. */
+export function useCompactLayout(): boolean {
+  return useRespok().template === "open-compact";
+}
 
 /* ─── Shape ─────────────────────────────────────────────────────────────── */
 
@@ -210,9 +216,10 @@ export const HEADING =
   "font-extrabold tracking-[-0.025em] leading-[1.08] text-[30px] sm:text-[36px] lg:text-[44px]";
 
 /**
- * Section header: a 2px Ink rule, the mono "02 · FAQ" label, then the title on the left
- * and the lede (with any link) on the right, so the row is used edge to edge. `stacked`
- * keeps everything in one column. Without a title it is just the rule and the label.
+ * Paper-chapter section header: a 2px Ink rule, the mono "02 · FAQ" label, then the
+ * title and lede on the 12-column grid (label in columns 1–3, title from column 4).
+ * Without a title it is just the rule and the label. The compact layout puts the title on
+ * the left and the lede on the right, so the row is used edge to edge.
  */
 export function SectionHeader({
   index,
@@ -230,46 +237,85 @@ export function SectionHeader({
   lede?: ReactNode;
   id?: string;
   surface?: Surface;
-  /** One narrow column (e.g. beside a list) instead of title left, lede right. */
+  /** Compact layout only: one narrow column (e.g. beside a list). */
   stacked?: boolean;
-  /** Extra content under the lede (e.g. a link). */
+  /** Extra content under the lede (e.g. a link), in the title column. */
   children?: ReactNode;
 }) {
+  const compact = useCompactLayout();
   const ink = surface === "ink";
-  const split = !stacked && !!(lede || children);
+  if (compact) {
+    const split = !stacked && !!(lede || children);
+    return (
+      <header className={cx("border-t-2 pt-5", ink ? "border-white" : "border-rpk-ink")}>
+        <Eyebrow {...(index ? { index } : {})} surface={surface}>
+          {eyebrow}
+        </Eyebrow>
+        {title ? (
+          <div
+            className={cx("mt-4", split && "lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-10")}
+          >
+            <h2
+              id={id}
+              className={cx(
+                HEADING,
+                "min-w-0 text-balance wrap-anywhere",
+                split && "lg:col-span-7",
+                ink ? "text-white" : "text-rpk-ink",
+              )}
+            >
+              {title}
+            </h2>
+            {lede || children ? (
+              <div className={cx("mt-4 min-w-0", split && "lg:col-span-5 lg:mt-1")}>
+                {lede ? (
+                  <p
+                    className={cx(
+                      "max-w-[60ch] text-[17px] leading-[1.55] sm:text-[18px]",
+                      ink ? "text-white/72" : "text-rpk-slate",
+                    )}
+                  >
+                    {lede}
+                  </p>
+                ) : null}
+                {children}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+    );
+  }
   return (
-    <header className={cx("border-t-2 pt-5", ink ? "border-white" : "border-rpk-ink")}>
-      <Eyebrow {...(index ? { index } : {})} surface={surface}>
+    <header
+      className={cx(
+        "grid gap-x-10 gap-y-4 border-t-2 pt-5 md:grid-cols-12",
+        ink ? "border-white" : "border-rpk-ink",
+      )}
+    >
+      <Eyebrow
+        {...(index ? { index } : {})}
+        surface={surface}
+        className="min-w-0 md:col-span-4 lg:col-span-3"
+      >
         {eyebrow}
       </Eyebrow>
       {title ? (
-        <div className={cx("mt-4", split && "lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-10")}>
-          <h2
-            id={id}
-            className={cx(
-              HEADING,
-              "min-w-0 text-balance wrap-anywhere",
-              split && "lg:col-span-7",
-              ink ? "text-white" : "text-rpk-ink",
-            )}
-          >
+        <div className="min-w-0 md:col-span-8 lg:col-span-9">
+          <h2 id={id} className={cx(HEADING, "wrap-anywhere", ink ? "text-white" : "text-rpk-ink")}>
             {title}
           </h2>
-          {lede || children ? (
-            <div className={cx("mt-4 min-w-0", split && "lg:col-span-5 lg:mt-1")}>
-              {lede ? (
-                <p
-                  className={cx(
-                    "max-w-[60ch] text-[17px] leading-[1.55] sm:text-[18px]",
-                    ink ? "text-white/72" : "text-rpk-slate",
-                  )}
-                >
-                  {lede}
-                </p>
-              ) : null}
-              {children}
-            </div>
+          {lede ? (
+            <p
+              className={cx(
+                "mt-4 max-w-[60ch] text-[17px] leading-[1.55] sm:text-[18px]",
+                ink ? "text-white/72" : "text-rpk-slate",
+              )}
+            >
+              {lede}
+            </p>
           ) : null}
+          {children}
         </div>
       ) : null}
     </header>
@@ -303,9 +349,8 @@ export function QuestionBubble({
 
 /**
  * Ink chapter that opens an inner page: running header like the brand book
- * ("RESPOK · SUPPORT ……… /help"), then the question, eyebrow and display title on the
- * left with the lede and controls on the right, over a giant cropped bubble. A page that
- * sets `contentClassName` (its own panel sits on the right) keeps one column.
+ * ("RESPOK · SUPPORT ……… /help"), mono eyebrow, display title and lede, with a giant
+ * cropped bubble bleeding off the right edge.
  */
 export function ChapterHero({
   running,
@@ -340,15 +385,24 @@ export function ChapterHero({
   contentClassName?: string;
   /** The visitor's question, shown as a message above the eyebrow. */
   question?: string;
-  /** Put the children under both columns, at full width (e.g. a row of figures). */
+  /** Compact layout only: children under both columns, at full width. */
   wideChildren?: boolean;
 }) {
+  const compact = useCompactLayout();
   const aside = !!lede || (!!children && !wideChildren);
+  // A page that sets contentClassName has its own panel on the right.
   const split = aside && !contentClassName;
   return (
     <section className={cx("relative isolate overflow-hidden bg-rpk-ink text-white", className)}>
       {bubble === "right" ? <GiantBubble size={size} /> : null}
-      <Container className={cx("relative", size === "lg" ? "pb-14 sm:pb-16" : "pb-12 sm:pb-14")}>
+      <Container
+        className={cx(
+          "relative",
+          size === "lg"
+            ? "pb-20 sm:pb-24 compact:pb-14 compact:sm:pb-16"
+            : "pb-14 sm:pb-16 compact:pb-12 compact:sm:pb-14",
+        )}
+      >
         <div className="flex items-center justify-between gap-4 border-b border-rpk-ink-line py-4 font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
           <span className="min-w-0 truncate">{running}</span>
           <span
@@ -362,15 +416,57 @@ export function ChapterHero({
             {path}
           </span>
         </div>
-        <div
-          className={cx(
-            "pt-10 sm:pt-14",
-            split && "lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-10",
-            contentClassName,
-          )}
-        >
-          <div className={cx("min-w-0", split && "lg:col-span-7")}>
-            {question ? <QuestionBubble className="mb-8">{question}</QuestionBubble> : null}
+        {compact ? (
+          <>
+            <div
+              className={cx(
+                "pt-10 sm:pt-14",
+                split && "lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-10",
+                contentClassName,
+              )}
+            >
+              <div className={cx("min-w-0", split && "lg:col-span-7")}>
+                {question ? <QuestionBubble className="mb-8">{question}</QuestionBubble> : null}
+                <Eyebrow index={index} surface="ink">
+                  {eyebrow}
+                </Eyebrow>
+                <h1
+                  dir={titleDir}
+                  className={cx(
+                    displayClass(size, titleDir),
+                    "mt-5 text-balance text-white",
+                    titleDir !== "rtl" && "max-w-[16ch]",
+                  )}
+                >
+                  {title}
+                </h1>
+              </div>
+              {aside ? (
+                <div className={cx("mt-6 min-w-0", split && "lg:col-span-5 lg:mt-0 lg:pb-2")}>
+                  {lede ? (
+                    <p
+                      dir={ledeDir}
+                      className="max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]"
+                    >
+                      {lede}
+                    </p>
+                  ) : null}
+                  {wideChildren ? null : children}
+                </div>
+              ) : null}
+            </div>
+            {wideChildren ? children : null}
+          </>
+        ) : (
+          <div
+            className={cx(
+              size === "lg" ? "pt-14 sm:pt-20 lg:pt-24" : "pt-12 sm:pt-16",
+              contentClassName,
+            )}
+          >
+            {question ? (
+              <QuestionBubble className="mb-10 sm:mb-12">{question}</QuestionBubble>
+            ) : null}
             <Eyebrow index={index} surface="ink">
               {eyebrow}
             </Eyebrow>
@@ -384,22 +480,17 @@ export function ChapterHero({
             >
               {title}
             </h1>
+            {lede ? (
+              <p
+                dir={ledeDir}
+                className="mt-6 max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]"
+              >
+                {lede}
+              </p>
+            ) : null}
+            {children}
           </div>
-          {aside ? (
-            <div className={cx("mt-6 min-w-0", split && "lg:col-span-5 lg:mt-0 lg:pb-2")}>
-              {lede ? (
-                <p
-                  dir={ledeDir}
-                  className="max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]"
-                >
-                  {lede}
-                </p>
-              ) : null}
-              {wideChildren ? null : children}
-            </div>
-          ) : null}
-        </div>
-        {wideChildren ? children : null}
+        )}
       </Container>
     </section>
   );

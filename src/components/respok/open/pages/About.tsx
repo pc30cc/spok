@@ -37,7 +37,7 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
 
       {/* 02 · Values: three bubbles, the first one Ink with the live dot at its corner. */}
       <section aria-labelledby="values-label" className="bg-rpk-paper">
-        <Container className="py-14 sm:py-20">
+        <Container className="py-20 sm:py-28 compact:py-14 compact:sm:py-20">
           <SectionHeader index="02" eyebrow={OPEN_COPY.about.values} />
           <h2 id="values-label" className="sr-only">
             {OPEN_COPY.about.values}
@@ -97,7 +97,7 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
 
       {/* 03 · Team */}
       <section aria-labelledby="team-title" className="bg-rpk-paper">
-        <Container className="pb-16 sm:pb-20">
+        <Container className="pb-24 sm:pb-32 compact:pb-16 compact:sm:pb-20">
           <CtaBubble
             size="md"
             index="03"
