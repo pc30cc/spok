@@ -1,3 +1,4 @@
+import { isRetiredEnglishSeo } from "@/lib/seo-english";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -350,6 +351,12 @@ export default function SeoSection() {
                 </div>
                 {p.description && (
                   <p className="text-sm text-muted-foreground line-clamp-2">{p.description}</p>
+                )}
+                {(isRetiredEnglishSeo(p.title) || isRetiredEnglishSeo(p.description)) && (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    این متن قدیمی است و در سایت نمایش داده نمی‌شود؛ متن جدید سایت جای آن را گرفته
+                    است. برای تغییر، متن دیگری بنویسید و ذخیره کنید.
+                  </p>
                 )}
                 <div className="mt-2 flex gap-2">
                   <Button

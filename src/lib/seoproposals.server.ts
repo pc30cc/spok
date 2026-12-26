@@ -1,5 +1,7 @@
 // موتور پیشنهادهای سئو و محتوا — هوش مصنوعی مشکلات را پیدا می‌کند و برای هر مورد یک «پیشنهاد»
 // می‌سازد؛ هیچ تغییری روی سایت اعمال نمی‌شود مگر اینکه مدیر آن را تأیید کند.
+import { getSiteLanguage } from "./site-i18n";
+import { hasEnglishSeo } from "./seo-english";
 import { db, newId, nowIso } from "./db.server";
 
 export type ProposalStatus = "pending" | "approved" | "rejected" | "applied" | "failed";
@@ -249,6 +251,8 @@ export async function runSeoReview(source: "cron" | "manual" | "telegram"): Prom
   const { data: seoRows } = await db.from("seo_pages").select("*");
   const byPath = new Map((seoRows ?? []).map((r) => [r.path, r]));
   const missingPages = STATIC_PAGES.filter((sp) => {
+    // English site: these pages have their own copy and structured data in the code.
+    if (getSiteLanguage(settings) === "en" && hasEnglishSeo(sp.path)) return false;
     const row = byPath.get(sp.path);
     return !row || !row.title || !row.description || !row.schema_json;
   });

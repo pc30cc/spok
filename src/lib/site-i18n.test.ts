@@ -114,7 +114,9 @@ describe("site language", () => {
         "وب‌یار پلتفرم جامع مدیریت ارتباط با مشتری برای توانمندسازی کسب‌وکارهای ایرانی.",
     });
     // The English site is published as Respok.
-    expect(meta.meta).toContainEqual({ title: "About us | Respok" });
+    expect(meta.meta).toContainEqual({
+      title: "About Respok: The Team Behind Your Website Chat",
+    });
     expect(meta.meta).toContainEqual({
       property: "og:locale",
       content: "en_US",

@@ -1,6 +1,7 @@
 import { RespokNotFoundSwitch } from "@/components/respok/RespokNotFound";
 import { RespokPage } from "@/components/respok/RespokPage";
-import { getSiteLanguage } from "@/lib/site-i18n";
+import { getSiteLanguage, translatorForSettings } from "@/lib/site-i18n";
+import { englishAppSeo } from "@/lib/seo-english";
 import { LEGACY_SLUG_PREFIX } from "@/lib/brand-scrub";
 import { localizeStructuredData } from "@/lib/site-i18n";
 import {
@@ -64,12 +65,16 @@ export const Route = createFileRoute("/download/$slug")({
       };
     }
     const { app, settings } = loaderData;
+    const english =
+      getSiteLanguage(settings) === "en"
+        ? englishAppSeo(app.platform, translatorForSettings(settings)(app.name))
+        : null;
     return buildPageMeta({
       settings,
       path: `/download/${app.slug}`,
       override: null,
-      fallbackTitle: `${app.name} | دانلود و تصاویر`,
-      fallbackDescription: app.shortDesc,
+      fallbackTitle: english?.title ?? `${app.name} | دانلود و تصاویر`,
+      fallbackDescription: english?.description ?? app.shortDesc,
     });
   },
   notFoundComponent: AppNotFoundSwitch,

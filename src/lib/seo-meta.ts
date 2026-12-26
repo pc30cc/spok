@@ -1,4 +1,7 @@
 import { translatorForSettings, getSiteLanguage } from "./site-i18n";
+import { getEnglishBrandName } from "./settings";
+import { getEnglishSeo, isRetiredEnglishSeo } from "./seo-english";
+import type { AppPlatform } from "./apps.functions";
 // ابزار مشترک برای ادغام تنظیمات عمومی سئو با override اختصاصی هر صفحه (seo_pages)
 // در loader/head صفحات مارکتینگ. خالص و بدون فراخوانی دیتابیس.
 import type { SiteSettings } from "./settings";
@@ -89,6 +92,8 @@ export function buildPageMeta(opts: {
   extraMeta?: { property?: string; name?: string; content: string }[];
   /** پیش‌فرض robots وقتی نه override اختصاصی صفحه و نه تنظیمات عمومی سئو مقداری دارند (پیش‌فرض: "index,follow") — برای صفحات کم‌محتوا (مثل برچسب‌های تک‌مقاله‌ای) "noindex,follow" بدهید */
   defaultRobots?: string;
+  /** English site, /download only: the platforms whose app can be downloaded. */
+  platforms?: readonly AppPlatform[];
 }) {
   const {
     settings,
@@ -104,9 +109,25 @@ export function buildPageMeta(opts: {
   const base = (settings.brand.siteUrl || "").replace(/\/$/, "");
 
   const translate = translatorForSettings(settings);
-  const title = translate(override?.title || fallbackTitle);
+  // English site: the curated copy of seo-english.ts stands between the admin's own text and
+  // the route's fallback; a retired stored text counts as empty. Persian: unchanged.
+  const english =
+    getSiteLanguage(settings) === "en"
+      ? getEnglishSeo(path, {
+          callEnabled: settings.videoCall.enabled,
+          aiEnabled: settings.aiMarketing.enabled,
+          brand: getEnglishBrandName(settings),
+          platforms: opts.platforms,
+        })
+      : null;
+  const stored = (text: string | null | undefined) =>
+    english && text && isRetiredEnglishSeo(translate(text)) ? "" : text;
+  const title = translate(
+    stored(override?.title) || english?.title || fallbackTitle,
+  );
   const description = translate(
-    override?.description ||
+    stored(override?.description) ||
+      english?.description ||
       fallbackDescription ||
       settings.seo.metaDescription,
   );
@@ -132,6 +153,7 @@ export function buildPageMeta(opts: {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:image", content: ogImage },
+      ...(english ? [{ property: "og:image:alt", content: title }] : []),
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: ogImage },

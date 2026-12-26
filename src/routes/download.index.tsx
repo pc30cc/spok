@@ -52,6 +52,7 @@ export const Route = createFileRoute("/download/")({
       fallbackTitle: "دانلود برنامه وب‌یار | آیفون، اندروید و ویندوز",
       fallbackDescription:
         "اپلیکیشن‌های نیتیو وب‌یار برای iOS، اندروید و ویندوز: پاسخ به چت، تماس تصویری و ایمیل مشتریان از هر جا، با اعلان لحظه‌ای.",
+      platforms: loaderData.apps.filter((app) => app.downloadUrl).map((app) => app.platform),
     });
   },
   component: DownloadPage,

@@ -1,4 +1,6 @@
 // موتور بررسی و رفع خودکار مشکلات سئو بر اساس داده‌های گوگل سرچ کنسول — فقط سمت سرور.
+import { getSiteLanguage } from "./site-i18n";
+import { hasEnglishSeo } from "./seo-english";
 import { db, newId, nowIso } from "./db.server";
 import { loadSettings, saveSettings } from "./settings.server";
 import { looksLikeRobotsTxt } from "./seo-meta";
@@ -425,6 +427,8 @@ export async function runSeoAudit(options?: { autoFix?: boolean }): Promise<SeoA
   const { data: seoRows } = await db.from("seo_pages").select("*");
   const byPath = new Map((seoRows ?? []).map((r) => [r.path, r]));
   const missingPages = STATIC_PAGES.filter((sp) => {
+    // English site: these pages have their own copy and structured data in the code.
+    if (getSiteLanguage(settings) === "en" && hasEnglishSeo(sp.path)) return false;
     const row = byPath.get(sp.path);
     return !row || !row.title || !row.description || !row.schema_json;
   });
