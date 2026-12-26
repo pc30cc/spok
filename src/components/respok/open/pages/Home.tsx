@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Mic, PhoneOff, Plus, Video } from "lucide-react";
 import type { AppDto } from "@/lib/apps.functions";
@@ -101,7 +102,7 @@ function Hero({ c, apps }: { c: HomeContent; apps: AppDto[] }) {
       className="relative isolate overflow-hidden bg-rpk-ink text-white"
     >
       <GiantBubble />
-      <Container className="relative pb-16 sm:pb-24 lg:pb-28">
+      <Container className="relative pb-14 sm:pb-16">
         <div className="flex items-center justify-between gap-4 border-b border-rpk-ink-line py-4 font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
           <span className="min-w-0 truncate">
             {brand} · {c.hero.badge}
@@ -109,7 +110,7 @@ function Hero({ c, apps }: { c: HomeContent; apps: AppDto[] }) {
           <span className="shrink-0">01</span>
         </div>
 
-        <div className="grid items-center gap-14 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pt-20 xl:gap-12">
+        <div className="grid items-center gap-12 pt-10 sm:pt-12 lg:grid-cols-12 lg:gap-8 xl:gap-12">
           <div className="min-w-0 lg:col-span-6">
             <Eyebrow surface="ink" className="flex items-center gap-2.5">
               <Dot size={8} className="rpk-o-live" />
@@ -135,7 +136,21 @@ function Hero({ c, apps }: { c: HomeContent; apps: AppDto[] }) {
                 {c.hero.secondaryCta}
               </ActionLink>
             </div>
-            <ul className="mt-10 grid gap-2.5 border-t border-rpk-ink-line pt-6 font-rpk-mono text-[12px] leading-[1.5] tracking-[0.06em] text-white/60 uppercase">
+            {apps.length > 0 ? (
+              <Link
+                to="/download"
+                className="group/apps mt-5 inline-flex min-h-11 items-center gap-2 rounded-[6px] text-[15px] font-semibold text-white"
+              >
+                <span className="underline decoration-white/30 decoration-[1.5px] underline-offset-[5px] transition-colors group-hover/apps:decoration-rpk-signal">
+                  {c.hero.appsCta}
+                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 text-white/70 transition-transform group-hover/apps:translate-x-1"
+                />
+              </Link>
+            ) : null}
+            <ul className="mt-6 grid gap-2.5 border-t border-rpk-ink-line pt-6 font-rpk-mono text-[12px] leading-[1.5] tracking-[0.06em] text-white/60 uppercase">
               <li className="flex items-start gap-3">
                 <Dot size={6} className="mt-[5px]" />
                 {c.hero.install}
@@ -145,28 +160,6 @@ function Hero({ c, apps }: { c: HomeContent; apps: AppDto[] }) {
                 {c.hero.note}
               </li>
             </ul>
-            {apps.length > 0 ? (
-              <div className="mt-10">
-                <DeviceLineup
-                  apps={apps}
-                  brand={brand}
-                  surface="ink"
-                  avatars={c.chat.conversations.map((row) => row.avatar)}
-                />
-                <Link
-                  to="/download"
-                  className="group/apps mt-4 inline-flex min-h-11 items-center gap-2 rounded-[6px] text-[15px] font-semibold text-white"
-                >
-                  <span className="underline decoration-white/30 decoration-[1.5px] underline-offset-[5px] transition-colors group-hover/apps:decoration-rpk-signal">
-                    {c.hero.appsCta}
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-4 text-white/70 transition-transform group-hover/apps:translate-x-1"
-                  />
-                </Link>
-              </div>
-            ) : null}
           </div>
 
           <div className="min-w-0 lg:col-span-6">
@@ -302,10 +295,11 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
       items: c.channels.items.filter((item) => item.kind === kind),
     }))
     .filter((group) => group.items.length > 0);
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   return (
     <section aria-labelledby="channels-title" className="bg-rpk-paper">
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           index={index}
           eyebrow={c.channels.eyebrow}
@@ -313,28 +307,40 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
           lede={c.channels.lede}
           id="channels-title"
         />
-        <div className="mt-12 sm:mt-16">
+        {/* One tile per channel in a single row on desktop: each group is as wide as its tiles. */}
+        <div
+          className="mt-10 grid gap-x-4 gap-y-8 xl:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]"
+          style={{ "--tiles": total } as CSSProperties}
+        >
           {groups.map((group, groupIndex) => (
             <Reveal
               key={group.kind}
               delay={groupIndex * 80}
-              className="grid gap-x-10 gap-y-5 border-t border-rpk-mist py-7 last:border-b md:grid-cols-12 md:items-center"
+              className="min-w-0 xl:[grid-column:span_var(--span)]"
+              style={{ "--span": group.items.length } as CSSProperties}
             >
-              <h3 className="flex items-center gap-3 font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase md:col-span-4 lg:col-span-3">
-                <span className="text-rpk-ink">{group.title}</span>
-                <span aria-hidden="true">·</span>
-                <span>{pad(group.items.length)}</span>
+              <h3 className="flex items-center gap-2 border-b border-rpk-haze pb-3 font-rpk-mono text-[12px] tracking-[0.08em] whitespace-nowrap text-rpk-ink uppercase">
+                <Dot size={6} />
+                {group.title}
               </h3>
-              <ul className="flex flex-wrap gap-2.5 sm:gap-3 md:col-span-8 lg:col-span-9">
+              <ul
+                className={cx(
+                  "mt-4 grid gap-3 sm:gap-4 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none",
+                  group.items.length > 1 && "grid-cols-3",
+                )}
+              >
                 {group.items.map((item) => (
                   <li
                     key={item.name}
-                    className="group/chip inline-flex h-[60px] items-center gap-3 rounded-[20px] rounded-br-[6px] bg-white py-2 pr-5 pl-2 shadow-[0_1px_0_rgb(22_20_43/0.05)] transition-[transform,box-shadow] duration-300 ease-rpk-spring hover:-translate-y-0.5 hover:shadow-rpk-card sm:h-16 sm:pr-6 sm:pl-2.5"
+                    className={cx(
+                      "flex min-w-0 items-center gap-3 rounded-[24px] rounded-br-[6px] bg-white px-2.5 py-3 shadow-[0_1px_0_rgb(22_20_43/0.05)] transition-[transform,box-shadow] duration-300 ease-rpk-spring hover:-translate-y-0.5 hover:shadow-rpk-card sm:p-5 xl:flex-col xl:items-start xl:gap-6",
+                      group.items.length > 1 && "flex-col items-start sm:gap-5",
+                    )}
                   >
-                    <span className="grid size-11 place-items-center rounded-[14px] rounded-br-[4px] bg-rpk-paper">
+                    <span className="grid size-11 place-items-center rounded-[14px] rounded-br-[4px] bg-rpk-paper sm:size-12">
                       <ChannelMark item={item} />
                     </span>
-                    <span className="text-[15px] font-semibold text-rpk-ink sm:text-[16px]">
+                    <span className="max-w-full text-[12px] font-semibold tracking-[-0.01em] max-[359px]:text-[10.5px] text-rpk-ink sm:text-[16px]">
                       {item.name}
                     </span>
                   </li>
@@ -351,38 +357,51 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
 /* ─── 02 · Apps ─────────────────────────────────────────────────────────── */
 
 function Apps({ c, apps, index }: { c: HomeContent; apps: AppDto[]; index: string }) {
-  const { t } = useRespok();
+  const { t, brand } = useRespok();
   const spans = balancedSpans(apps.length, 4);
   return (
     <section
       aria-labelledby="apps-title"
       className="relative isolate overflow-hidden bg-rpk-ink text-white"
     >
-      <Container className="py-20 sm:py-28">
-        <SectionHeader
-          surface="ink"
-          index={index}
-          eyebrow={c.apps.eyebrow}
-          title={c.apps.title}
-          lede={c.apps.lede}
-          id="apps-title"
-        >
-          <Link
-            to="/download"
-            className="group/all mt-6 inline-flex min-h-11 items-center gap-2 rounded-[6px] text-[15px] font-semibold text-white"
-          >
-            <Dot size={7} />
-            <span className="underline decoration-white/30 decoration-[1.5px] underline-offset-[5px] group-hover/all:decoration-rpk-signal">
-              {c.apps.allApps}
-            </span>
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4 transition-transform group-hover/all:translate-x-1"
+      <Container className="py-14 sm:py-20">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-6">
+            <SectionHeader
+              stacked
+              surface="ink"
+              index={index}
+              eyebrow={c.apps.eyebrow}
+              title={c.apps.title}
+              lede={c.apps.lede}
+              id="apps-title"
+            >
+              <Link
+                to="/download"
+                className="group/all mt-6 inline-flex min-h-11 items-center gap-2 rounded-[6px] text-[15px] font-semibold text-white"
+              >
+                <Dot size={7} />
+                <span className="underline decoration-white/30 decoration-[1.5px] underline-offset-[5px] group-hover/all:decoration-rpk-signal">
+                  {c.apps.allApps}
+                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform group-hover/all:translate-x-1"
+                />
+              </Link>
+            </SectionHeader>
+          </div>
+          <div className="min-w-0 lg:col-span-6">
+            <DeviceLineup
+              apps={apps}
+              brand={brand}
+              surface="ink"
+              avatars={c.chat.conversations.map((row) => row.avatar)}
             />
-          </Link>
-        </SectionHeader>
+          </div>
+        </div>
 
-        <ul className={cx(BALANCED_GRID, "mt-12 sm:mt-14")}>
+        <ul className={cx(BALANCED_GRID, "mt-10 sm:mt-12")}>
           {apps.map((app, i) => {
             const subtitle = t(app.subtitle);
             return (
@@ -401,7 +420,7 @@ function Apps({ c, apps, index }: { c: HomeContent; apps: AppDto[]; index: strin
                         ) : null}
                       </span>
                     </div>
-                    <h3 className="mt-6 text-[22px] leading-[1.2] font-bold tracking-[-0.01em] sm:mt-8">
+                    <h3 className="mt-6 text-[22px] leading-[1.2] font-bold tracking-[-0.01em]">
                       <Link
                         to="/download/$slug"
                         params={{ slug: app.slug }}
@@ -413,7 +432,7 @@ function Apps({ c, apps, index }: { c: HomeContent; apps: AppDto[]; index: strin
                     {subtitle ? (
                       <p className="mt-2 text-[15px] leading-[1.55] text-white/68">{subtitle}</p>
                     ) : null}
-                    <div className="mt-auto pt-6 sm:pt-8">
+                    <div className="mt-auto pt-6">
                       <StoreBadge app={app} surface="ink" className="w-full" />
                     </div>
                   </article>
@@ -433,7 +452,7 @@ function LiveChat({ c, index }: { c: HomeContent; index: string }) {
   const { brand } = useRespok();
   return (
     <section id="features" aria-labelledby="chat-title" className="scroll-mt-20 bg-white">
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           index={index}
           eyebrow={c.chat.eyebrow}
@@ -441,12 +460,12 @@ function LiveChat({ c, index }: { c: HomeContent; index: string }) {
           lede={c.chat.lede}
           id="chat-title"
         />
-        <div className="mt-12 grid gap-14 sm:mt-16 lg:grid-cols-12 lg:gap-10">
-          <div className="min-w-0 lg:col-span-6 xl:col-span-5">
-            <IndexRows items={c.chat.features} />
+        <div className="mt-10 grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="min-w-0 lg:order-2 lg:col-span-6">
+            <IndexRows columns={2} items={c.chat.features} />
           </div>
-          <div className="min-w-0 lg:col-span-6 xl:col-span-6 xl:col-start-7">
-            <div className="lg:sticky lg:top-28">
+          <div className="min-w-0 lg:col-span-6">
+            <div>
               <Reveal effect="corner">
                 <div className="relative mr-5 rounded-[40px] rounded-br-[6px] bg-rpk-paper p-4 sm:mr-7 sm:p-8">
                   <div role="img" aria-label={OPEN_COPY.mock.inbox(brand)}>
@@ -473,7 +492,7 @@ function Calls({ video, index }: { video: NonNullable<HomeContent["video"]>; ind
       aria-labelledby="calls-title"
       className="relative isolate overflow-hidden bg-rpk-ink text-white"
     >
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           surface="ink"
           index={index}
@@ -482,18 +501,18 @@ function Calls({ video, index }: { video: NonNullable<HomeContent["video"]>; ind
           lede={video.lede}
           id="calls-title"
         />
-        <div className="mt-12 grid gap-14 sm:mt-16 lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div className="mt-10 grid gap-12 lg:grid-cols-12 lg:items-stretch lg:gap-10">
           <div className="min-w-0 lg:col-span-7">
-            <Reveal effect="corner">
-              <figure className="relative mr-6 sm:mr-8">
-                <div className="relative overflow-hidden rounded-[40px] rounded-br-[6px] bg-rpk-ink-soft ring-1 ring-white/10">
+            <Reveal effect="corner" className="h-full">
+              <figure className="relative mr-6 h-full sm:mr-8">
+                <div className="relative h-full overflow-hidden rounded-[40px] rounded-br-[6px] bg-rpk-ink-soft ring-1 ring-white/10">
                   <LoopVideo
                     src={video.video.src}
                     poster={video.video.poster}
                     title={OPEN_COPY.mock.call}
                     width={960}
                     height={540}
-                    className="block aspect-video w-full object-cover"
+                    className="block aspect-video h-full w-full object-cover"
                   />
                   <div
                     aria-hidden="true"
@@ -527,10 +546,10 @@ function Calls({ video, index }: { video: NonNullable<HomeContent["video"]>; ind
 
 function Platform({ c, index }: { c: HomeContent; index: string }) {
   const features = c.platform.features;
-  const spans = balancedSpans(features.length, 3);
+  const spans = balancedSpans(features.length, 4);
   return (
     <section aria-labelledby="platform-title" className="bg-rpk-paper">
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           index={index}
           eyebrow={c.platform.eyebrow}
@@ -538,12 +557,12 @@ function Platform({ c, index }: { c: HomeContent; index: string }) {
           lede={c.platform.lede}
           id="platform-title"
         />
-        <ul className={cx(BALANCED_GRID, "mt-12 sm:mt-16")}>
+        <ul className={cx(BALANCED_GRID, "mt-10")}>
           {features.map((feature, i) => (
             <li key={feature.title} className={cx("min-w-0", spans[i])}>
               <Reveal delay={(i % 3) * 70} className="h-full">
-                <Card className="group/card relative flex h-full flex-col p-6 sm:p-8">
-                  <span className="absolute top-6 right-6 font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate sm:top-8 sm:right-8">
+                <Card className="group/card relative flex h-full flex-col p-6">
+                  <span className="absolute top-6 right-6 font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate">
                     {pad(i + 1)}
                   </span>
                   <div className="flex items-center gap-4 pr-10 sm:block sm:pr-0">
@@ -554,11 +573,11 @@ function Platform({ c, index }: { c: HomeContent; index: string }) {
                         className="transition-colors duration-300 group-hover/card:bg-rpk-signal group-hover/card:text-rpk-ink"
                       />
                     ) : null}
-                    <h3 className="text-[19px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink sm:mt-7 sm:text-[21px]">
+                    <h3 className="text-[19px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink sm:mt-5">
                       {feature.title}
                     </h3>
                   </div>
-                  <p className="mt-3 text-[16px] leading-[1.6] text-rpk-slate">{feature.body}</p>
+                  <p className="mt-2.5 text-[15px] leading-[1.55] text-rpk-slate">{feature.body}</p>
                 </Card>
               </Reveal>
             </li>
@@ -607,29 +626,36 @@ function Steps({ c, index }: { c: HomeContent; index: string }) {
   const items = c.steps.items;
   return (
     <section aria-labelledby="steps-title" className="bg-white">
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           index={index}
           eyebrow={c.steps.eyebrow}
           title={c.steps.title}
           id="steps-title"
         />
-        <ol className="mt-14 grid gap-14 sm:mt-20 md:grid-cols-3 md:gap-8 lg:gap-12">
+        <ol className="mt-10 grid gap-5 md:grid-cols-3 lg:gap-6">
           {items.map((step, i) => (
-            <Reveal as="li" key={step.title} delay={i * 120} className="min-w-0">
-              <div className="flex items-start text-[112px] sm:text-[132px] lg:text-[156px]">
-                <span
-                  aria-hidden="true"
-                  className="font-rpk-mono leading-[0.8] tracking-[-0.06em] text-rpk-ink"
-                >
-                  {pad(i + 1)}
-                </span>
-                <Connector live={i === items.length - 1} />
+            <Reveal
+              as="li"
+              key={step.title}
+              delay={i * 120}
+              className="min-w-0 rounded-[32px] rounded-br-[6px] bg-rpk-paper p-6 sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start text-[72px] lg:text-[88px]">
+                  <span
+                    aria-hidden="true"
+                    className="font-rpk-mono leading-[0.8] tracking-[-0.06em] text-rpk-ink"
+                  >
+                    {pad(i + 1)}
+                  </span>
+                  <Connector live={i === items.length - 1} />
+                </div>
+                <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-ink uppercase">
+                  {step.time}
+                </p>
               </div>
-              <p className="mt-8 flex items-center gap-2 font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase">
-                <span className="text-rpk-ink">{step.time}</span>
-              </p>
-              <h3 className="mt-3 text-[22px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
+              <h3 className="mt-8 text-[22px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
                 <span className="sr-only">{pad(i + 1)}. </span>
                 {step.title}
               </h3>
@@ -654,7 +680,7 @@ function Modules({ c, index }: { c: HomeContent; index: string }) {
       aria-labelledby="modules-title"
       className="relative isolate overflow-hidden bg-rpk-ink text-white"
     >
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           surface="ink"
           index={index}
@@ -677,7 +703,7 @@ function Modules({ c, index }: { c: HomeContent; index: string }) {
             />
           </Link>
         </SectionHeader>
-        <ul className={cx(BALANCED_GRID, "mt-12 sm:mt-16")}>
+        <ul className={cx(BALANCED_GRID, "mt-10")}>
           {groups.map((group, i) => (
             <li key={group.title} className={cx("min-w-0", spans[i])}>
               <Reveal effect="corner" delay={(i % 3) * 70} className="h-full">
@@ -688,10 +714,10 @@ function Modules({ c, index }: { c: HomeContent; index: string }) {
                       {pad(i + 1)} / {pad(groups.length)}
                     </span>
                   </div>
-                  <h3 className="mt-7 text-[21px] leading-[1.25] font-bold tracking-[-0.01em]">
+                  <h3 className="mt-5 text-[21px] leading-[1.25] font-bold tracking-[-0.01em]">
                     {group.title}
                   </h3>
-                  <ul className="mt-5 border-t border-rpk-ink-line">
+                  <ul className="mt-4 border-t border-rpk-ink-line">
                     {group.items.map((item) => (
                       <li
                         key={item}
@@ -717,40 +743,54 @@ function Modules({ c, index }: { c: HomeContent; index: string }) {
 function Faq({ c, index }: { c: HomeContent; index: string }) {
   return (
     <section aria-labelledby="faq-title" className="bg-rpk-paper">
-      <Container className="pt-20 pb-16 sm:pt-28 sm:pb-24">
-        <SectionHeader index={index} eyebrow={c.faq.eyebrow} title={c.faq.title} id="faq-title" />
-        <div className="mt-10 border-t border-rpk-mist sm:mt-14">
-          {c.faq.items.map((faq, i) => (
-            <details key={faq.q} className="group/faq border-b border-rpk-mist">
-              <summary className="grid cursor-pointer list-none grid-cols-[40px_minmax(0,1fr)_40px] items-start gap-x-3 rounded-[6px] py-6 sm:py-7 md:grid-cols-12 md:gap-x-10 [&::-webkit-details-marker]:hidden">
-                <span
-                  aria-hidden="true"
-                  className="flex items-center gap-2.5 pt-1.5 font-rpk-mono text-[12px] tracking-[0.06em] text-rpk-slate md:col-span-4 lg:col-span-3"
-                >
-                  {pad(i + 1)}
-                  <Dot
-                    size={8}
-                    tone="away-ink"
-                    className="hidden transition-[background-color,border-color] duration-300 group-open/faq:border-rpk-signal group-open/faq:bg-rpk-signal md:inline-block"
-                  />
-                </span>
-                <span className="text-[19px] leading-[1.3] font-bold tracking-[-0.01em] text-rpk-ink sm:text-[22px] md:col-span-7 lg:col-span-8">
-                  {faq.q}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="-mt-1.5 grid size-10 place-items-center justify-self-end rounded-full border border-rpk-ink/15 text-rpk-ink transition-[transform,background-color,color,border-color] duration-300 ease-rpk-spring group-open/faq:rotate-45 group-open/faq:border-rpk-ink group-open/faq:bg-rpk-ink group-open/faq:text-white md:col-span-1"
-                >
-                  <Plus className="size-4" strokeWidth={2.25} />
-                </span>
-              </summary>
-              <div className="grid pb-8 pl-[52px] md:grid-cols-12 md:gap-x-10 md:pl-0">
-                <p className="max-w-[62ch] text-[17px] leading-[1.65] text-rpk-slate md:col-span-7 md:col-start-5 lg:col-start-4">
-                  {faq.a}
-                </p>
-              </div>
-            </details>
-          ))}
+      <Container className="py-14 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-4">
+            <div className="lg:sticky lg:top-28">
+              <SectionHeader
+                stacked
+                index={index}
+                eyebrow={c.faq.eyebrow}
+                title={c.faq.title}
+                id="faq-title"
+              >
+                <ActionLink to="/contact" variant="ink" className="mt-3">
+                  {OPEN_COPY.faq.contact}
+                </ActionLink>
+              </SectionHeader>
+            </div>
+          </div>
+          <div className="min-w-0 border-t border-rpk-haze lg:col-span-8">
+            {c.faq.items.map((faq, i) => (
+              <details key={faq.q} className="group/faq border-b border-rpk-mist">
+                <summary className="grid cursor-pointer list-none grid-cols-[40px_minmax(0,1fr)_40px] items-start gap-x-3 rounded-[6px] py-5 md:grid-cols-[72px_minmax(0,1fr)_40px] [&::-webkit-details-marker]:hidden">
+                  <span
+                    aria-hidden="true"
+                    className="flex items-center gap-2.5 pt-1.5 font-rpk-mono text-[12px] tracking-[0.06em] text-rpk-slate"
+                  >
+                    {pad(i + 1)}
+                    <Dot
+                      size={8}
+                      tone="away-ink"
+                      className="hidden transition-[background-color,border-color] duration-300 group-open/faq:border-rpk-signal group-open/faq:bg-rpk-signal md:inline-block"
+                    />
+                  </span>
+                  <span className="text-[19px] leading-[1.3] font-bold tracking-[-0.01em] text-rpk-ink sm:text-[20px]">
+                    {faq.q}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="-mt-1.5 grid size-10 place-items-center justify-self-end rounded-full border border-rpk-ink/15 text-rpk-ink transition-[transform,background-color,color,border-color] duration-300 ease-rpk-spring group-open/faq:rotate-45 group-open/faq:border-rpk-ink group-open/faq:bg-rpk-ink group-open/faq:text-white"
+                  >
+                    <Plus className="size-4" strokeWidth={2.25} />
+                  </span>
+                </summary>
+                <div className="pr-[52px] pb-7 pl-[52px] md:pl-[84px]">
+                  <p className="max-w-[62ch] text-[17px] leading-[1.65] text-rpk-slate">{faq.a}</p>
+                </div>
+              </details>
+            ))}
+          </div>
         </div>
       </Container>
     </section>
@@ -763,9 +803,9 @@ function FinalCta({ c }: { c: HomeContent }) {
   const auth = useRespokAuth();
   return (
     <section aria-labelledby="cta-title" className="bg-rpk-paper">
-      <Container className="pt-4 pb-24 sm:pb-32">
+      <Container className="pt-4 pb-16 sm:pb-20">
         <CtaBubble
-          lead={<QuestionBubble className="mb-10 sm:mb-14">{c.finalCta.question}</QuestionBubble>}
+          lead={<QuestionBubble className="mb-8">{c.finalCta.question}</QuestionBubble>}
           title={c.finalCta.title}
           titleId="cta-title"
           body={c.finalCta.lede}

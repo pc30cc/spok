@@ -622,9 +622,9 @@ function Header() {
               {auth.loginUrl && (
                 <ActionLink
                   href={auth.loginUrl}
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="!hidden !h-11 lg:!inline-flex"
+                  className="!hidden !h-11 lg:!inline-flex lg:!px-5"
                 >
                   {auth.labels.login}
                 </ActionLink>

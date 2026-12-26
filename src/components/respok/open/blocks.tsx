@@ -17,17 +17,27 @@ export function IndexRows({
   headingLevel = 3,
   className,
   start = 1,
+  columns = 1,
 }: {
   items: { title: string; body?: string | undefined }[];
   surface?: Surface;
   headingLevel?: 3 | 4;
   className?: string;
   start?: number;
+  /** 2 = two columns on tablets and wide screens (one beside a panel at 1024). */
+  columns?: 1 | 2;
 }) {
   const ink = surface === "ink";
   const Heading = headingLevel === 3 ? "h3" : "h4";
   return (
-    <ol className={cx("border-t", ink ? "border-rpk-ink-line" : "border-rpk-mist", className)}>
+    <ol
+      className={cx(
+        "border-t",
+        columns === 2 && "sm:grid sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-1 xl:grid-cols-2",
+        ink ? "border-rpk-ink-line" : "border-rpk-mist",
+        className,
+      )}
+    >
       {items.map((item, index) => (
         <li
           key={item.title}
@@ -111,7 +121,7 @@ export function CtaBubble({
           size={big ? "2xl" : "xl"}
           className={cx(
             "relative isolate overflow-hidden",
-            big ? "px-7 py-12 sm:px-12 sm:py-16 lg:px-20 lg:py-24" : "p-8 sm:p-12 lg:p-14",
+            big ? "px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16" : "p-8 sm:p-12 lg:p-14",
           )}
         >
           {big ? (
@@ -119,10 +129,8 @@ export function CtaBubble({
           ) : (
             <BubbleGlyph className="absolute -top-[46%] right-[4%] -z-10 hidden w-[300px] text-rpk-ink-soft lg:block" />
           )}
-          <div
-            className={cx(big ? "max-w-[880px]" : "lg:grid lg:grid-cols-12 lg:items-end lg:gap-10")}
-          >
-            <div className={big ? "" : "lg:col-span-8"}>
+          <div className={cx(big ? "xl:grid" : "lg:grid", "grid-cols-12 items-end gap-10")}>
+            <div className="col-span-8">
               {lead}
               {eyebrow ? (
                 <Eyebrow surface="ink" {...(index ? { index } : {})}>
@@ -135,7 +143,7 @@ export function CtaBubble({
                   "font-extrabold text-balance text-white",
                   eyebrow ? "mt-5" : "",
                   big
-                    ? "text-[40px] leading-[1.02] tracking-[-0.035em] sm:text-[56px] lg:text-[76px]"
+                    ? "text-[40px] leading-[1.02] tracking-[-0.035em] sm:text-[52px] lg:text-[64px]"
                     : "text-[30px] leading-[1.08] tracking-[-0.025em] sm:text-[38px]",
                 )}
               >
@@ -157,7 +165,8 @@ export function CtaBubble({
             <div
               className={cx(
                 "flex flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap",
-                big ? "mt-10" : "mt-8 lg:col-span-4 lg:mt-0 lg:justify-end",
+                "col-span-4 mt-8",
+                big ? "xl:mt-0 xl:justify-end" : "lg:mt-0 lg:justify-end",
               )}
             >
               {actions}

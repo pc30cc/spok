@@ -122,7 +122,7 @@ export function DownloadAppPage({ app, others, settings }: DownloadAppPageData) 
 
       {/* Preview: the real screenshots, or the app drawn by the template. */}
       <section aria-labelledby="preview-title" className="bg-rpk-paper">
-        <Container className="py-20 sm:py-28">
+        <Container className="py-14 sm:py-20">
           <SectionHeader
             index={indexOf.preview}
             eyebrow={OPEN_COPY.download.preview}
@@ -168,7 +168,7 @@ export function DownloadAppPage({ app, others, settings }: DownloadAppPageData) 
 
       {hasAbout ? (
         <section aria-labelledby="about-title" className="bg-white">
-          <Container className="py-20 sm:py-28">
+          <Container className="py-14 sm:py-20">
             <div className="grid gap-14 lg:grid-cols-12 lg:gap-10">
               {about ? (
                 <div className="min-w-0 lg:col-span-7">
@@ -224,7 +224,7 @@ export function DownloadAppPage({ app, others, settings }: DownloadAppPageData) 
 
       {devices.length > 0 ? (
         <section aria-labelledby="devices-title" className="bg-rpk-paper">
-          <Container className="py-20 sm:py-28">
+          <Container className="py-14 sm:py-20">
             <SectionHeader
               index={indexOf.others}
               eyebrow={OPEN_COPY.download.apps}

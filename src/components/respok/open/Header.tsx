@@ -24,7 +24,7 @@ import {
 } from "../shared/nav";
 import { OPEN_COPY } from "./copy";
 import { ActionLink, Dot } from "./ui";
-import { buttonClass, cx, pad } from "./tokens";
+import { LEFT_TAIL, buttonClass, cx, pad } from "./tokens";
 
 type MenuKey = "products" | "solutions";
 
@@ -400,13 +400,22 @@ function AuthActions({ layout }: { layout: "bar" | "sheet" }) {
       ) : null}
       {auth.loginUrl ? (
         sheet ? (
-          <ActionLink to={auth.loginUrl} variant="secondary" size="lg" className="w-full">
+          <ActionLink
+            to={auth.loginUrl}
+            variant="secondary"
+            size="lg"
+            className={cx("w-full", LEFT_TAIL)}
+          >
             {auth.labels.login}
           </ActionLink>
         ) : (
           <a
             href={auth.loginUrl}
-            className="inline-flex h-11 items-center rounded-[12px] rounded-br-[3px] px-3 text-[15px] font-medium text-white/80 transition-colors hover:text-white"
+            className={cx(
+              "inline-flex h-11 items-center border border-white/25 px-4 text-[14px] font-semibold text-white transition-colors duration-200 hover:border-white/60 hover:bg-white/[0.06]",
+              "rounded-[22px]",
+              LEFT_TAIL,
+            )}
           >
             {auth.labels.login}
           </a>

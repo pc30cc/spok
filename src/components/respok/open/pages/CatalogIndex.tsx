@@ -48,7 +48,7 @@ export function CatalogIndexPage({
         lede={c.lede}
       >
         {gated.length > 1 ? (
-          <nav aria-label={c.eyebrow} className="mt-12">
+          <nav aria-label={c.eyebrow} className="mt-8">
             <ul className="flex flex-wrap gap-2">
               {gated.map((category, i) => (
                 <li key={category.id}>
@@ -68,7 +68,7 @@ export function CatalogIndexPage({
         ) : null}
       </ChapterHero>
 
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         {gated.length === 0 ? (
           <EmptyState title={c.empty}>
             <ActionLink to="/" variant="ink" size="sm" className="mt-5">
@@ -83,7 +83,7 @@ export function CatalogIndexPage({
                 key={category.id}
                 id={`c-${category.id}`}
                 aria-labelledby={`c-${category.id}-title`}
-                className={cx("scroll-mt-24", ci > 0 && "mt-20 sm:mt-28")}
+                className={cx("scroll-mt-24", ci > 0 && "mt-14 sm:mt-20")}
               >
                 <SectionHeader
                   index={pad(ci + 2)}
@@ -113,7 +113,7 @@ export function CatalogIndexPage({
       </Container>
 
       <section aria-labelledby="catalog-band" className="bg-rpk-paper">
-        <Container className="pb-24 sm:pb-32">
+        <Container className="pb-16 sm:pb-20">
           <CtaBubble
             size="md"
             eyebrow={OPEN_COPY.catalog.next}

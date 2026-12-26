@@ -35,6 +35,12 @@ export function buttonClass(
 }
 
 /**
+ * Mirrors a button's bubble: square corner bottom-left. "Log in" wears it next to "Start
+ * free", so the pair reads as two sides of one conversation.
+ */
+export const LEFT_TAIL = "!rounded-br-[22px] !rounded-bl-[6px]";
+
+/**
  * Inline text link. Ink text with a Signal underline on light surfaces: Signal Deep text
  * is only 4.48:1 on Paper (large text only, per the brand book). White on Ink.
  */

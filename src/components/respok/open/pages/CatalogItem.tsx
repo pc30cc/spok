@@ -165,7 +165,7 @@ export function CatalogItemPage({
       </section>
 
       {description ? (
-        <Container className="py-20 sm:py-28">
+        <Container className="py-14 sm:py-20">
           <div className="grid gap-16 lg:grid-cols-12 lg:gap-10">
             <article aria-labelledby="overview-title" className="min-w-0 lg:col-span-7">
               <h2 id="overview-title" className="border-t-2 border-rpk-ink pt-5">
@@ -210,7 +210,7 @@ export function CatalogItemPage({
         </Container>
       ) : bullets.length > 0 ? (
         <section aria-labelledby="features-title">
-          <Container className="py-20 sm:py-28">
+          <Container className="py-14 sm:py-20">
             <SectionHeader
               index={featuresIndex}
               eyebrow={OPEN_COPY.catalog.features}
@@ -218,7 +218,7 @@ export function CatalogItemPage({
               id="features-title"
             />
             <div className="mt-10 grid gap-x-10 md:grid-cols-12">
-              <ol className="grid border-t border-rpk-mist sm:grid-cols-2 sm:gap-x-10 md:col-span-12 lg:col-span-9 lg:col-start-4">
+              <ol className="grid border-t border-rpk-mist sm:grid-cols-2 sm:gap-x-10 md:col-span-12">
                 {bullets.map((bullet, i) => (
                   <li
                     key={bullet}
@@ -238,7 +238,7 @@ export function CatalogItemPage({
       ) : null}
 
       <section aria-labelledby={more.length > 0 ? "related-title" : undefined} className="bg-white">
-        <Container className="py-20 sm:py-28">
+        <Container className="py-14 sm:py-20">
           {more.length > 0 ? (
             <>
               <SectionHeader
@@ -256,9 +256,9 @@ export function CatalogItemPage({
                       <Link
                         to={`${base}/$slug`}
                         params={{ slug: r.slug }}
-                        className="group/row grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-[6px] py-6 md:grid-cols-12 md:gap-x-10"
+                        className="group/row grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-[6px] py-5 md:grid-cols-[88px_minmax(0,1fr)_auto] md:gap-x-8"
                       >
-                        <span className="flex items-center gap-3 md:col-span-4 lg:col-span-3">
+                        <span className="flex items-center gap-3">
                           <span className="font-rpk-mono text-[13px] text-rpk-slate">
                             {pad(i + 1)}
                           </span>
@@ -269,7 +269,7 @@ export function CatalogItemPage({
                             <RIcon className="size-[18px]" strokeWidth={1.75} />
                           </span>
                         </span>
-                        <span className="min-w-0 md:col-span-7 lg:col-span-8">
+                        <span className="min-w-0">
                           <span className="block text-[19px] leading-[1.3] font-bold tracking-[-0.01em] text-rpk-ink lg:text-[22px]">
                             {t(r.title)}
                           </span>
@@ -279,7 +279,7 @@ export function CatalogItemPage({
                             </span>
                           ) : null}
                         </span>
-                        <span className="flex items-center justify-end gap-2 md:col-span-1">
+                        <span className="flex items-center justify-end gap-2">
                           <Dot
                             size={8}
                             tone="away-ink"

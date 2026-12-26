@@ -31,6 +31,7 @@ export function SlaPage(_: LegalPageData) {
     <>
       <JsonLd data={jsonLd} />
       <ChapterHero
+        wideChildren
         running={`${brand} · ${copy.eyebrow}`}
         path="/sla"
         eyebrow={copy.eyebrow}
@@ -38,7 +39,7 @@ export function SlaPage(_: LegalPageData) {
         lede={copy.lede}
       >
         <h2 className="sr-only">{OPEN_COPY.sla.commitments}</h2>
-        <ul className="mt-14 grid gap-px overflow-hidden rounded-[28px] rounded-br-[6px] border border-rpk-ink-line bg-rpk-ink-line sm:mt-20 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="mt-10 grid gap-px overflow-hidden rounded-[28px] rounded-br-[6px] border border-rpk-ink-line bg-rpk-ink-line sm:mt-14 sm:grid-cols-2 xl:grid-cols-4">
           {copy.stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
@@ -73,10 +74,7 @@ export function SlaPage(_: LegalPageData) {
           lede={copy.credits.lede}
         />
         <div className="mt-10 grid gap-x-10 sm:mt-12 md:grid-cols-12">
-          <Reveal
-            effect="corner"
-            className="mr-6 min-w-0 sm:mr-8 md:col-span-8 md:col-start-5 lg:col-span-9 lg:col-start-4"
-          >
+          <Reveal effect="corner" className="mr-6 min-w-0 sm:mr-8 md:col-span-12">
             <div className="relative">
               <Card className="overflow-hidden">
                 <div className="overflow-x-auto">

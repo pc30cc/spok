@@ -27,6 +27,7 @@ export const OPEN_COPY = {
     sections: (n: number) => `${n} sections`,
   },
   help: { contact: "Contact", faq: "FAQ", write: "Write to us" },
+  faq: { contact: "Talk to us" },
   sla: { commitments: "Commitments", credits: "Credits" },
   contact: {
     panelSub: "We reply by email",

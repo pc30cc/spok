@@ -210,9 +210,9 @@ export const HEADING =
   "font-extrabold tracking-[-0.025em] leading-[1.08] text-[30px] sm:text-[36px] lg:text-[44px]";
 
 /**
- * Paper-chapter section header: a 2px Ink rule, the mono "02 · FAQ" label, then the
- * title and lede on the 12-column grid (label in columns 1–3, title from column 4).
- * Without a title it is just the rule and the label.
+ * Section header: a 2px Ink rule, the mono "02 · FAQ" label, then the title on the left
+ * and the lede (with any link) on the right, so the row is used edge to edge. `stacked`
+ * keeps everything in one column. Without a title it is just the rule and the label.
  */
 export function SectionHeader({
   index,
@@ -221,6 +221,7 @@ export function SectionHeader({
   lede,
   id,
   surface = "paper",
+  stacked = false,
   children,
 }: {
   index?: string;
@@ -229,40 +230,46 @@ export function SectionHeader({
   lede?: ReactNode;
   id?: string;
   surface?: Surface;
-  /** Extra content under the lede (e.g. a link), in the title column. */
+  /** One narrow column (e.g. beside a list) instead of title left, lede right. */
+  stacked?: boolean;
+  /** Extra content under the lede (e.g. a link). */
   children?: ReactNode;
 }) {
   const ink = surface === "ink";
+  const split = !stacked && !!(lede || children);
   return (
-    <header
-      className={cx(
-        "grid gap-x-10 gap-y-4 border-t-2 pt-5 md:grid-cols-12",
-        ink ? "border-white" : "border-rpk-ink",
-      )}
-    >
-      <Eyebrow
-        {...(index ? { index } : {})}
-        surface={surface}
-        className="min-w-0 md:col-span-4 lg:col-span-3"
-      >
+    <header className={cx("border-t-2 pt-5", ink ? "border-white" : "border-rpk-ink")}>
+      <Eyebrow {...(index ? { index } : {})} surface={surface}>
         {eyebrow}
       </Eyebrow>
       {title ? (
-        <div className="min-w-0 md:col-span-8 lg:col-span-9">
-          <h2 id={id} className={cx(HEADING, "wrap-anywhere", ink ? "text-white" : "text-rpk-ink")}>
+        <div className={cx("mt-4", split && "lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-10")}>
+          <h2
+            id={id}
+            className={cx(
+              HEADING,
+              "min-w-0 text-balance wrap-anywhere",
+              split && "lg:col-span-7",
+              ink ? "text-white" : "text-rpk-ink",
+            )}
+          >
             {title}
           </h2>
-          {lede ? (
-            <p
-              className={cx(
-                "mt-4 max-w-[60ch] text-[17px] leading-[1.55] sm:text-[18px]",
-                ink ? "text-white/72" : "text-rpk-slate",
-              )}
-            >
-              {lede}
-            </p>
+          {lede || children ? (
+            <div className={cx("mt-4 min-w-0", split && "lg:col-span-5 lg:mt-1")}>
+              {lede ? (
+                <p
+                  className={cx(
+                    "max-w-[60ch] text-[17px] leading-[1.55] sm:text-[18px]",
+                    ink ? "text-white/72" : "text-rpk-slate",
+                  )}
+                >
+                  {lede}
+                </p>
+              ) : null}
+              {children}
+            </div>
           ) : null}
-          {children}
         </div>
       ) : null}
     </header>
@@ -296,8 +303,9 @@ export function QuestionBubble({
 
 /**
  * Ink chapter that opens an inner page: running header like the brand book
- * ("RESPOK · SUPPORT ……… /help"), mono eyebrow, display title and lede, with a giant
- * cropped bubble bleeding off the right edge.
+ * ("RESPOK · SUPPORT ……… /help"), then the question, eyebrow and display title on the
+ * left with the lede and controls on the right, over a giant cropped bubble. A page that
+ * sets `contentClassName` (its own panel sits on the right) keeps one column.
  */
 export function ChapterHero({
   running,
@@ -314,6 +322,7 @@ export function ChapterHero({
   bubble = "right",
   contentClassName,
   question,
+  wideChildren = false,
 }: {
   running: string;
   path: string;
@@ -331,11 +340,15 @@ export function ChapterHero({
   contentClassName?: string;
   /** The visitor's question, shown as a message above the eyebrow. */
   question?: string;
+  /** Put the children under both columns, at full width (e.g. a row of figures). */
+  wideChildren?: boolean;
 }) {
+  const aside = !!lede || (!!children && !wideChildren);
+  const split = aside && !contentClassName;
   return (
     <section className={cx("relative isolate overflow-hidden bg-rpk-ink text-white", className)}>
       {bubble === "right" ? <GiantBubble size={size} /> : null}
-      <Container className={cx("relative", size === "lg" ? "pb-20 sm:pb-24" : "pb-14 sm:pb-16")}>
+      <Container className={cx("relative", size === "lg" ? "pb-14 sm:pb-16" : "pb-12 sm:pb-14")}>
         <div className="flex items-center justify-between gap-4 border-b border-rpk-ink-line py-4 font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
           <span className="min-w-0 truncate">{running}</span>
           <span
@@ -351,34 +364,42 @@ export function ChapterHero({
         </div>
         <div
           className={cx(
-            size === "lg" ? "pt-14 sm:pt-20 lg:pt-24" : "pt-12 sm:pt-16",
+            "pt-10 sm:pt-14",
+            split && "lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-10",
             contentClassName,
           )}
         >
-          {question ? <QuestionBubble className="mb-10 sm:mb-12">{question}</QuestionBubble> : null}
-          <Eyebrow index={index} surface="ink">
-            {eyebrow}
-          </Eyebrow>
-          <h1
-            dir={titleDir}
-            className={cx(
-              displayClass(size, titleDir),
-              "mt-5 text-balance text-white",
-              titleDir !== "rtl" && "max-w-[16ch]",
-            )}
-          >
-            {title}
-          </h1>
-          {lede ? (
-            <p
-              dir={ledeDir}
-              className="mt-6 max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]"
+          <div className={cx("min-w-0", split && "lg:col-span-7")}>
+            {question ? <QuestionBubble className="mb-8">{question}</QuestionBubble> : null}
+            <Eyebrow index={index} surface="ink">
+              {eyebrow}
+            </Eyebrow>
+            <h1
+              dir={titleDir}
+              className={cx(
+                displayClass(size, titleDir),
+                "mt-5 text-balance text-white",
+                titleDir !== "rtl" && "max-w-[16ch]",
+              )}
             >
-              {lede}
-            </p>
+              {title}
+            </h1>
+          </div>
+          {aside ? (
+            <div className={cx("mt-6 min-w-0", split && "lg:col-span-5 lg:mt-0 lg:pb-2")}>
+              {lede ? (
+                <p
+                  dir={ledeDir}
+                  className="max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]"
+                >
+                  {lede}
+                </p>
+              ) : null}
+              {wideChildren ? null : children}
+            </div>
           ) : null}
-          {children}
         </div>
+        {wideChildren ? children : null}
       </Container>
     </section>
   );

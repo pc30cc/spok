@@ -53,7 +53,7 @@ export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndex
         lede={c.lede}
       >
         {list.length > 0 ? (
-          <div className="mt-12">
+          <div className="mt-8">
             <p className="font-rpk-mono text-[12px] tracking-[0.08em] text-white/60 uppercase">
               {OPEN_COPY.download.stores}
             </p>
@@ -69,7 +69,7 @@ export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndex
       </ChapterHero>
 
       <section aria-labelledby="apps-title" className="bg-rpk-paper">
-        <Container className="py-20 sm:py-28">
+        <Container className="py-14 sm:py-20">
           <SectionHeader
             index="02"
             eyebrow={OPEN_COPY.download.apps}
@@ -141,7 +141,7 @@ export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndex
         aria-labelledby="perks-title"
         className="relative isolate overflow-hidden bg-rpk-ink text-white"
       >
-        <Container className="py-20 sm:py-28">
+        <Container className="py-14 sm:py-20">
           <SectionHeader
             surface="ink"
             index="03"

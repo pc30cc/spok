@@ -146,7 +146,7 @@ export function PricingPage(data: PricingPageData) {
       )}
 
       <section aria-labelledby="questions-title" className="bg-rpk-paper">
-        <Container className="pb-24 sm:pb-32">
+        <Container className="pb-16 sm:pb-20">
           <CtaBubble
             size="md"
             index="03"
@@ -536,7 +536,7 @@ function Comparison({
   const cell = "px-5 py-4 text-center align-middle sm:px-6";
   return (
     <section aria-labelledby={titleId} className="bg-rpk-paper">
-      <Container className="py-20 sm:py-28">
+      <Container className="py-14 sm:py-20">
         <SectionHeader
           index="02"
           eyebrow={OPEN_COPY.pricing.compare}
