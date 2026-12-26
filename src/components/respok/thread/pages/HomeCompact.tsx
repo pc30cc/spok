@@ -195,7 +195,9 @@ function Channels({ c }: { c: HomeContent }) {
               style={{ flex: `${items.length} 1 auto` }}
             >
               <p className="px-1 font-rpk-mono text-[12px] tracking-[0.06em] text-rpk-slate uppercase">
-                {c.channels.groups[kind]}
+                <FeatureTitle
+                  feature={{ title: c.channels.groups[kind], href: c.channels.links[kind] }}
+                />
               </p>
               <ul className="mt-3 flex flex-wrap gap-2 xl:flex-nowrap">
                 {items.map((item) => (
@@ -299,7 +301,7 @@ function LiveChat({ c, tone }: { c: HomeContent; tone: Tone }) {
               <li key={feature.title} className="flex flex-col gap-2">
                 <Reveal effect="from-left" className="flex items-center gap-3">
                   <QuestionPill as="h3" size="md">
-                    {feature.title}
+                    <FeatureTitle feature={feature} />
                   </QuestionPill>
                 </Reveal>
                 <Reveal effect="from-right" delay={120} className="ml-6 flex-1">

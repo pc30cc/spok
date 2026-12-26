@@ -2,7 +2,7 @@ import { useCallback, useId } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { getIcon } from "@/lib/icon-registry";
-import { englishHeading } from "@/lib/seo-english";
+import { englishHeading, englishLead } from "@/lib/seo-english";
 import type { CatalogItemPageData } from "../../types";
 import { useContent, type ContentFlags } from "../../content";
 import { getCatalogContent } from "../../content/catalog";
@@ -67,7 +67,8 @@ export function CatalogItemPage({
   const title = en(item.title, humanizeSlug(item.slug));
   const heading = englishHeading(`${listPath}/${item.slug}`, title);
   const description = en(item.description);
-  const lead = en(item.shortDesc) || plainLead(description);
+  const lead =
+    englishLead(`${listPath}/${item.slug}`, en(item.shortDesc)) || plainLead(description);
   const category = categoryTitle ? en(categoryTitle) : "";
   const bullets = gatedList(item.bullets);
   const relatedItems = related
@@ -174,7 +175,7 @@ export function CatalogItemPage({
           </span>
         }
         title={heading}
-        titleSize={title.length > 28 ? "md" : "lg"}
+        titleSize={heading.length > 28 ? "md" : "lg"}
         lede={lead}
         meta={actions}
       />

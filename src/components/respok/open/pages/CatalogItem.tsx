@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getIcon } from "@/lib/icon-registry";
-import { englishHeading } from "@/lib/seo-english";
+import { englishHeading, englishLead } from "@/lib/seo-english";
 import { useContent, type ContentFlags } from "../../content";
 import { getCatalogContent } from "../../content/catalog";
 import { useRespokAuth } from "../../shared/auth";
@@ -63,7 +63,7 @@ export function CatalogItemPage({
   // An untranslated (Persian) body is left out rather than shown on the English site.
   const translated = item.description ? t(item.description) : "";
   const description = /[\u0600-\u06ff]/.test(translated) ? "" : translated;
-  const lead = shortDesc || plainLead(description);
+  const lead = englishLead(`${base}/${item.slug}`, shortDesc) || plainLead(description);
   const category = categoryTitle ? t(categoryTitle) : "";
   const bullets = item.bullets
     .filter((bullet) => isAllowedText(flags, bullet, t(bullet)))

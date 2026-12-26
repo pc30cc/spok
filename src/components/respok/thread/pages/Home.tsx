@@ -273,7 +273,9 @@ function ChannelGroups({ c, duplicate = false }: { c: HomeContent; duplicate?: b
       {kinds.map((kind) => (
         <li key={kind} className="flex shrink-0 items-center gap-3">
           <span className="font-rpk-mono text-[12px] tracking-[0.08em] whitespace-nowrap text-rpk-slate uppercase">
-            {c.channels.groups[kind]}
+            <FeatureTitle
+              feature={{ title: c.channels.groups[kind], href: c.channels.links[kind] }}
+            />
           </span>
           <ul className="flex items-center gap-2.5">
             {c.channels.items
@@ -493,7 +495,7 @@ function LiveChat({ c, tone }: { c: HomeContent; tone: Tone }) {
               <li key={feature.title} className="flex flex-col gap-2">
                 <Reveal effect="from-left" className="flex items-center gap-3">
                   <QuestionPill as="h3" size="md">
-                    {feature.title}
+                    <FeatureTitle feature={feature} />
                   </QuestionPill>
                   <Timestamp>{clock(index * 2)}</Timestamp>
                 </Reveal>

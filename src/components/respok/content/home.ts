@@ -95,7 +95,7 @@ export function getHomeContent(flags: ContentFlags) {
       answer: "Paste one line of code. We take it from there.",
       /** The page's H1: the same search target as the title in src/lib/seo-english.ts. */
       title: [
-        "Live chat for your website,",
+        "Website live chat software,",
         ai && call
           ? "with AI and video calls."
           : ai
@@ -137,27 +137,35 @@ export function getHomeContent(flags: ContentFlags) {
         email: "Email inbox",
         store: "Store connectors",
       },
+      /** The pages about the groups; the Gmail inbox has none. */
+      links: {
+        inbox: "/products/multichannel",
+        email: undefined,
+        store: "/products/store-integrations",
+      },
       items: CHANNELS,
     },
     apps: {
       question: "Can I reply from my phone?",
       eyebrow: "Apps",
       title: "Answer customers from your phone or desktop",
-      lede: "Answer customers from your phone or desktop with instant notifications, using the same account as the web dashboard.",
+      lede: "Get instant notifications and pick up any conversation with the same account as your web dashboard.",
       allApps: "All apps and screenshots",
     },
     chat: {
       question: "Where do my visitors' messages go?",
       eyebrow: "Live chat",
-      title: "Live chat with every visitor on your website",
+      title: "Answer website visitors in real time",
       lede: `Every message sent from your website lands in the ${brand} inbox, ready to answer from the web dashboard${call ? ", with calls one click away" : ""}.`,
       features: [
         {
           title: "Real-time conversations",
+          href: "/products/live-chat",
           body: "See messages as they arrive, with typing indicators and read receipts.",
         },
         {
           title: "Your widget, your brand",
+          href: "/products/widget",
           body: "Your colors, logo, welcome message and launcher, on the left or the right, in English, Persian or Turkish.",
         },
         {
@@ -174,6 +182,7 @@ export function getHomeContent(flags: ContentFlags) {
         },
         {
           title: "Proactive messages",
+          href: "/products/automation",
           body: "Greet visitors automatically based on the page, time on page, scroll or exit intent.",
         },
       ] satisfies FeatureCopy[],

@@ -165,6 +165,7 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
     .map((kind) => ({
       kind,
       title: c.channels.groups[kind],
+      href: c.channels.links[kind],
       items: c.channels.items.filter((item) => item.kind === kind),
     }))
     .filter((group) => group.items.length > 0);
@@ -194,7 +195,7 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
             >
               <h3 className="flex items-center gap-2 border-b border-rpk-haze pb-3 font-rpk-mono text-[12px] tracking-[0.08em] whitespace-nowrap text-rpk-ink uppercase">
                 <Dot size={6} />
-                {group.title}
+                <FeatureTitle feature={group} />
               </h3>
               <ul
                 className={cx(

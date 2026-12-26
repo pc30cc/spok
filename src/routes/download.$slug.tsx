@@ -67,7 +67,7 @@ export const Route = createFileRoute("/download/$slug")({
     const { app, settings } = loaderData;
     const english =
       getSiteLanguage(settings) === "en"
-        ? englishAppSeo(app.platform, translatorForSettings(settings)(app.name))
+        ? englishAppSeo(app.platform, translatorForSettings(settings)(app.name), !!app.downloadUrl)
         : null;
     return buildPageMeta({
       settings,

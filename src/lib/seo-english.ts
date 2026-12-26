@@ -137,7 +137,7 @@ const PAGES: Record<string, Build> = {
   "/products/analytics": ({ brand }) => ({
     title: `Live Chat Reports and Website Analytics | ${brand}`,
     description:
-      "Track replies, resolved conversations and customer ratings for each operator, spot your busiest days and see which pages bring visitors to your site.",
+      "Track replies, resolved conversations and customer ratings for each operator, spot your busiest days and see where your website visitors come from.",
   }),
   "/products/store-integrations": ({ brand }) => ({
     title: `Live Chat for WooCommerce and OpenCart | ${brand}`,
@@ -181,17 +181,25 @@ const PAGES: Record<string, Build> = {
 };
 
 const APPS: Record<AppPlatform, string> = {
-  ios: "The live chat app for iPhone: read and answer website visitors from your phone, with the same inbox and account as your web dashboard. See the screenshots.",
+  ios: "The live chat app for iPhone: read messages and answer website visitors from your phone, with the same inbox and account as your web dashboard.",
   android:
-    "The live chat app for Android: answer website visitors from your phone and get a notification for every new message, in sync with your web dashboard.",
+    "The live chat app for Android: answer website visitors from your phone and get notified of new messages, in sync with your web dashboard.",
   windows:
-    "The live chat app for Windows: keep your inbox on the desktop, get a notification for every new message and answer website visitors without a browser tab.",
-  mac: "The live chat app for Mac: keep your inbox on the desktop, get a notification for every new message and answer website visitors without a browser tab.",
+    "The live chat app for Windows: keep your inbox on the desktop, get notified of new messages and answer website visitors without a browser tab.",
+  mac: "The live chat app for Mac: keep your inbox on the desktop, get notified of new messages and answer website visitors without a browser tab.",
 };
 
-/** /download/<slug>: `name` is the app's own name, e.g. "RESPOK for Android". */
-export function englishAppSeo(platform: AppPlatform, name: string): EnglishSeo {
-  return { title: `${name}: Live Chat App for Your Team`, description: APPS[platform] };
+/**
+ * /download/<slug>: `name` is the app's own name, e.g. "RESPOK for Android". An app without a
+ * download link is described as coming soon, as its page does.
+ */
+export function englishAppSeo(platform: AppPlatform, name: string, released: boolean): EnglishSeo {
+  return {
+    title: released ? `${name}: Live Chat App for Your Team` : `${name}: Live Chat App Coming Soon`,
+    description: released
+      ? APPS[platform]
+      : `${name} is coming soon. See the live chat app that lets you read messages and answer website visitors with the same account as your web dashboard.`,
+  };
 }
 
 /** The copy of one page, or null when this file has none (blog, legal pages, posts, …). */
@@ -252,6 +260,23 @@ const HEADINGS: Record<string, { from: string; heading: string }> = {
 export function englishHeading(path: string, title: string): string {
   const entry = Object.hasOwn(HEADINGS, path) ? HEADINGS[path] : undefined;
   return entry && entry.from.toLowerCase() === title.trim().toLowerCase() ? entry.heading : title;
+}
+
+/** Short descriptions that only repeat the names in the new heading above them. */
+const LEADS: Record<string, { from: string; lead: string }> = {
+  "/products/multichannel": {
+    from: "Telegram, WhatsApp and Instagram next to your website chat",
+    lead: "Your team replies from one shared inbox, and customers get the answer in the app they wrote from",
+  },
+  "/products/store-integrations": {
+    from: "WooCommerce, OpenCart and WHMCS",
+    lead: "Ready-made connectors that add the chat widget to your store for you",
+  },
+};
+
+export function englishLead(path: string, lead: string): string {
+  const entry = Object.hasOwn(LEADS, path) ? LEADS[path] : undefined;
+  return entry && entry.from.toLowerCase() === lead.trim().toLowerCase() ? entry.lead : lead;
 }
 
 /**

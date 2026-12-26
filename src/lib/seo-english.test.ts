@@ -105,9 +105,15 @@ describe("English search copy", () => {
       "Live Chat App for Android and Windows | RESPOK",
     );
     expect(getEnglishSeo("/download", on)?.title).not.toMatch(/iPhone|Android/);
-    expect(englishAppSeo("mac", "RESPOK for Mac").title).toBe(
+    expect(englishAppSeo("mac", "RESPOK for Mac", true).title).toBe(
       "RESPOK for Mac: Live Chat App for Your Team",
     );
+  });
+
+  it("says an app without a download link is coming soon", () => {
+    const { title, description } = englishAppSeo("ios", "RESPOK for iPhone", false);
+    expect(`${title} ${description}`).toMatch(/coming soon/i);
+    expect(description.length).toBeLessThanOrEqual(160);
   });
 
   it("has nothing for other paths, including inherited object keys", () => {

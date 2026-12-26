@@ -2,6 +2,7 @@
  * Page blocks shared by the Open pages: index rows (like the brand book's contents page),
  * the closing CTA bubble with its dot outside the square corner, and the empty state.
  */
+import { FeatureTitle } from "../shared/FeatureTitle";
 import type { ReactNode } from "react";
 import { Reveal } from "../shared/Reveal";
 import { BubbleGlyph, Card, Dot, Eyebrow, GiantBubble, type Surface } from "./ui";
@@ -19,7 +20,7 @@ export function IndexRows({
   start = 1,
   columns = 1,
 }: {
-  items: { title: string; body?: string | undefined }[];
+  items: { title: string; body?: string | undefined; href?: string | undefined }[];
   surface?: Surface;
   headingLevel?: 3 | 4;
   className?: string;
@@ -69,7 +70,7 @@ export function IndexRows({
                 ink ? "text-white" : "text-rpk-ink",
               )}
             >
-              {item.title}
+              <FeatureTitle feature={item} />
             </Heading>
             {item.body ? (
               <p

@@ -301,6 +301,7 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
     .map((kind) => ({
       kind,
       title: c.channels.groups[kind],
+      href: c.channels.links[kind],
       items: c.channels.items.filter((item) => item.kind === kind),
     }))
     .filter((group) => group.items.length > 0);
@@ -323,7 +324,9 @@ function Channels({ c, index }: { c: HomeContent; index: string }) {
               className="grid gap-x-10 gap-y-5 border-t border-rpk-mist py-7 last:border-b md:grid-cols-12 md:items-center"
             >
               <h3 className="flex items-center gap-3 font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase md:col-span-4 lg:col-span-3">
-                <span className="text-rpk-ink">{group.title}</span>
+                <span className="text-rpk-ink">
+                  <FeatureTitle feature={group} />
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{pad(group.items.length)}</span>
               </h3>
