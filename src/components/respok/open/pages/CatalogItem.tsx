@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getIcon } from "@/lib/icon-registry";
+import { englishHeading } from "@/lib/seo-english";
 import { useContent, type ContentFlags } from "../../content";
 import { getCatalogContent } from "../../content/catalog";
 import { useRespokAuth } from "../../shared/auth";
@@ -57,6 +58,7 @@ export function CatalogItemPage({
   const base = kind === "product" ? "/products" : "/solutions";
 
   const title = t(item.title);
+  const heading = englishHeading(`${base}/${item.slug}`, title);
   const shortDesc = t(item.shortDesc);
   // An untranslated (Persian) body is left out rather than shown on the English site.
   const translated = item.description ? t(item.description) : "";
@@ -147,7 +149,7 @@ export function CatalogItemPage({
               ) : null}
             </div>
             <h1 className={cx(displayClass("lg"), "mt-8 max-w-[18ch] text-balance text-white")}>
-              {title}
+              {heading}
             </h1>
             {lead ? (
               <p className="mt-6 max-w-[58ch] text-[17px] leading-[1.6] text-white/72 sm:text-[19px]">

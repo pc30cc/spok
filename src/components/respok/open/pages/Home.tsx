@@ -8,6 +8,7 @@ import { PLATFORM_EN, sortApps } from "../../shared/apps";
 import { useRespokAuth } from "../../shared/auth";
 import { DeviceLineup } from "../../shared/DeviceLineup";
 import { useRespok } from "../../shared/context";
+import { FeatureTitle } from "../../shared/FeatureTitle";
 import { JsonLd } from "../../shared/JsonLd";
 import { Reveal } from "../../shared/Reveal";
 import { homeJsonLd, withOverride } from "../../shared/structured";
@@ -556,7 +557,7 @@ function Platform({ c, index }: { c: HomeContent; index: string }) {
                       />
                     ) : null}
                     <h3 className="text-[19px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink sm:mt-7 sm:text-[21px]">
-                      {feature.title}
+                      <FeatureTitle feature={feature} />
                     </h3>
                   </div>
                   <p className="mt-3 text-[16px] leading-[1.6] text-rpk-slate">{feature.body}</p>

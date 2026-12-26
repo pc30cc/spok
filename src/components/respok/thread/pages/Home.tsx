@@ -11,6 +11,7 @@ import { useRespokAuth } from "../../shared/auth";
 import { sortApps } from "../../shared/apps";
 import { DeviceLineup } from "../../shared/DeviceLineup";
 import { useRespok } from "../../shared/context";
+import { FeatureTitle } from "../../shared/FeatureTitle";
 import { JsonLd } from "../../shared/JsonLd";
 import { Reveal } from "../../shared/Reveal";
 import { homeJsonLd, withOverride } from "../../shared/structured";
@@ -654,7 +655,7 @@ function Platform({ c, tone }: { c: HomeContent; tone: Tone }) {
                     <div className="flex items-center gap-3.5">
                       {Icon && <IconBadge icon={Icon} tone={right ? "paper" : "soft"} />}
                       <h3 className="min-w-0 flex-1 text-[18px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink sm:text-[19px]">
-                        {feature.title}
+                        <FeatureTitle feature={feature} />
                       </h3>
                       <Timestamp className="hidden sm:inline">{clock(index + 3)}</Timestamp>
                     </div>

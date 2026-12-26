@@ -10,6 +10,7 @@ import { useRespokAuth } from "../../shared/auth";
 import { sortApps } from "../../shared/apps";
 import { useRespok } from "../../shared/context";
 import { DeviceLineup } from "../../shared/DeviceLineup";
+import { FeatureTitle } from "../../shared/FeatureTitle";
 import { JsonLd } from "../../shared/JsonLd";
 import { Reveal } from "../../shared/Reveal";
 import { homeJsonLd, withOverride } from "../../shared/structured";
@@ -362,7 +363,7 @@ function Platform({ c, tone }: { c: HomeContent; tone: Tone }) {
                   <div className="flex items-center gap-3">
                     {Icon && <IconBadge icon={Icon} tone={question ? "paper" : "soft"} />}
                     <h3 className="min-w-0 flex-1 text-[17px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
-                      {feature.title}
+                      <FeatureTitle feature={feature} />
                     </h3>
                   </div>
                   <p className="mt-3 text-[15px] leading-[1.55] text-rpk-slate">{feature.body}</p>

@@ -19,6 +19,8 @@ export interface ContentFlags {
 export interface FeatureCopy {
   title: string;
   body: string;
+  /** The product or solution page about it; linked only while that page is published. */
+  href?: string;
   icon?: LucideIcon;
   needs?: FeatureNeed;
 }

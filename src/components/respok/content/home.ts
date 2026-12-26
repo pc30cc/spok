@@ -84,18 +84,27 @@ const CHANNELS: ChannelCopy[] = [
 
 export function getHomeContent(flags: ContentFlags) {
   const { callEnabled: call, aiEnabled: ai, brand } = flags;
+  /** What the FAQ names as paid; the sentence continues with "are part of the paid plans". */
+  const paid = [ai && "AI replies", call && "calls", "WhatsApp and Instagram"].filter(Boolean);
+  const paidList = `${paid.slice(0, -1).join(", ")}${paid.length > 1 ? ", " : ""}${paid[paid.length - 1]}`;
   return {
     hero: {
       eyebrow: "Live chat for websites",
       /** Visitor question used by the Thread template's opening conversation. */
       question: "How do I talk to my website visitors?",
       answer: "Paste one line of code. We take it from there.",
-      title: call
-        ? ["Live chat and video calls,", "with one line of code."]
-        : ["Live chat for your website,", "with one line of code."],
-      lede: call
-        ? `${brand} puts a chat widget on your website so you can talk to visitors live, and invite them to a voice or video call, right where they decide.`
-        : `${brand} puts a chat widget on your website so you can talk to visitors live, right where they decide.`,
+      /** The page's H1: the same search target as the title in src/lib/seo-english.ts. */
+      title: [
+        "Live chat for your website,",
+        ai && call
+          ? "with AI and video calls."
+          : ai
+            ? "with an AI agent."
+            : call
+              ? "with video calls."
+              : "with one line of code.",
+      ],
+      lede: `Chat with visitors in real time${ai ? `, let an AI agent answer common questions from your own content${call ? "," : ""}` : ""}${call ? " and invite customers to a voice or video call in the browser" : ""}. Your whole team answers from one dashboard.`,
       install: "Install in minutes, no developer needed.",
       badge: `${joinEn(["Live chat", call && "voice and video calls", ai && "an AI agent"])}, in one dashboard`,
       primaryCta: "Start free",
@@ -133,14 +142,14 @@ export function getHomeContent(flags: ContentFlags) {
     apps: {
       question: "Can I reply from my phone?",
       eyebrow: "Apps",
-      title: `${brand} goes wherever you go`,
+      title: "Answer customers from your phone or desktop",
       lede: "Answer customers from your phone or desktop with instant notifications, using the same account as the web dashboard.",
       allApps: "All apps and screenshots",
     },
     chat: {
       question: "Where do my visitors' messages go?",
       eyebrow: "Live chat",
-      title: "Every customer conversation, in one dashboard",
+      title: "Live chat with every visitor on your website",
       lede: `Every message sent from your website lands in the ${brand} inbox, ready to answer from the web dashboard${call ? ", with calls one click away" : ""}.`,
       features: [
         {
@@ -203,7 +212,7 @@ export function getHomeContent(flags: ContentFlags) {
       ? {
           question: "What if text isn't enough?",
           eyebrow: "Voice & video calls",
-          title: "When text isn't enough, start a call",
+          title: "Video calls in the browser, right from the chat",
           lede: "Invite a visitor to a voice or video call straight from the chat. They join in their browser, with nothing to install.",
           features: [
             {
@@ -230,24 +239,27 @@ export function getHomeContent(flags: ContentFlags) {
     platform: {
       question: "Is it only a chat box?",
       eyebrow: "Everything in one platform",
-      title: "Beyond chat: everything for customer conversations",
+      title: "Customer support tools beyond live chat",
       lede: `${call ? "Live chat and calls are" : "Live chat is"} just the start. ${joinEn([ai && "An AI agent", "contacts", "a knowledge base", "SEO tools", "web analytics"])} live in the same dashboard.`,
       features: gate(
         [
           {
             icon: MessageSquare,
             title: "Shared inbox",
+            href: "/solutions/support-team",
             body: "Open, pending and resolved views. Assign, transfer, prioritize and tag conversations, add internal notes and reply faster with / saved replies.",
           },
           {
             icon: Phone,
             title: "Call center",
+            href: "/products/video-call",
             body: "A live call queue, call recording, transfers and call ratings, with today's call stats at a glance.",
             needs: "call",
           },
           {
             icon: Bot,
             title: "AI agent",
+            href: "/products/ai-assistant",
             body: "Trained on your website, files and Q&A. It answers visitors in their language, stays on your topics and hands the chat to your team when it should.",
             needs: "ai",
           },
@@ -260,6 +272,7 @@ export function getHomeContent(flags: ContentFlags) {
           {
             icon: Users,
             title: "Contacts",
+            href: "/products/crm",
             body: "Profiles with tags, notes, and chat and call history. Import and export contacts as CSV.",
           },
           {
@@ -285,11 +298,13 @@ export function getHomeContent(flags: ContentFlags) {
           {
             icon: Plug,
             title: "Channels & connectors",
+            href: "/products/multichannel",
             body: "Telegram, WhatsApp and Instagram in the inbox. WooCommerce, OpenCart and WHMCS connectors, and a JavaScript API for the widget.",
           },
           {
             icon: BarChart3,
             title: "Reports",
+            href: "/products/analytics",
             body: "A dashboard with daily activity and conversation volume, plus each teammate's assigned, resolved and replied conversations.",
           },
           {
@@ -304,7 +319,7 @@ export function getHomeContent(flags: ContentFlags) {
     steps: {
       question: "How long does setup take?",
       eyebrow: "Quick start",
-      title: "Three steps to your first conversation",
+      title: "Add live chat to your website in three steps",
       items: [
         {
           title: "Copy the widget code",
@@ -414,6 +429,10 @@ export function getHomeContent(flags: ContentFlags) {
           {
             q: `What exactly does ${brand} add to my website?`,
             a: `A chat widget sits on your website, backed by a complete dashboard: ${joinEn(["a shared inbox", call && "voice and video calls", ai && "an AI agent", "contacts", "live visitors", "a knowledge base", "SEO and analytics tools"])}.`,
+          },
+          {
+            q: `Is ${brand} free?`,
+            a: `Yes, there is a free plan with live chat, the website widget, Telegram and a knowledge base. ${paidList.charAt(0).toUpperCase()}${paidList.slice(1)} are part of the paid plans, and the pricing page lists what each plan includes.`,
           },
           {
             q: "How do I install it?",
