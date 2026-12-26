@@ -50,7 +50,7 @@ export function BlogIndexPage({ settings, page, categories, category, q }: BlogI
     <>
       <JsonLd data={jsonLd} />
       <PageOpener question={copy.question} title={copy.title} lede={copy.lede}>
-        <div className="mt-10 flex flex-col gap-5 sm:mt-12 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="mt-10 flex flex-col gap-5 sm:mt-12 compact:mt-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <nav aria-label={THREAD_COPY.blog.filter} className="min-w-0">
             <ul className="flex flex-wrap gap-2">
               <li>
@@ -115,7 +115,10 @@ export function BlogIndexPage({ settings, page, categories, category, q }: BlogI
         </div>
       </PageOpener>
 
-      <section aria-label={copy.title} className="bg-rpk-paper py-12 sm:py-16 lg:py-20">
+      <section
+        aria-label={copy.title}
+        className="bg-rpk-paper py-12 sm:py-16 lg:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12"
+      >
         <Container>
           {q && posts.length > 0 && (
             <p className="mb-8 font-rpk-mono text-[13px] tracking-[0.04em] text-rpk-slate">
@@ -124,7 +127,7 @@ export function BlogIndexPage({ settings, page, categories, category, q }: BlogI
           )}
 
           {posts.length === 0 ? (
-            <div className="py-10 sm:py-16">
+            <div className="py-10 sm:py-16 compact:py-4 compact:sm:py-6">
               <Exchange
                 question={
                   <QuestionPill size="lg" className="[overflow-wrap:anywhere]">
@@ -150,7 +153,7 @@ export function BlogIndexPage({ settings, page, categories, category, q }: BlogI
           {totalPages > 1 && (
             <nav
               aria-label={THREAD_COPY.blog.pagination}
-              className="mt-14 flex items-center justify-center gap-2 sm:mt-16"
+              className="mt-14 flex items-center justify-center gap-2 sm:mt-16 compact:mt-10"
             >
               {current > 1 ? (
                 <Link

@@ -156,11 +156,16 @@ describe("site language", () => {
       localization: { language: "en", english: {}, englishTemplate: "thread" },
     });
     expect(getEnglishTemplate(thread)).toBe("thread");
-    const compact = mergeSettings({
-      localization: { language: "en", english: {}, englishTemplate: "open-compact" },
-    });
-    expect(getEnglishTemplate(compact)).toBe("open-compact");
-    expect(getEnglishTemplateFamily("open-compact")).toBe("open");
+    for (const [template, family] of [
+      ["open-compact", "open"],
+      ["thread-compact", "thread"],
+    ] as const) {
+      const compact = mergeSettings({
+        localization: { language: "en", english: {}, englishTemplate: template },
+      });
+      expect(getEnglishTemplate(compact)).toBe(template);
+      expect(getEnglishTemplateFamily(template)).toBe(family);
+    }
     const invalid = mergeSettings({
       localization: {
         language: "en",

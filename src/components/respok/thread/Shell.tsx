@@ -675,7 +675,7 @@ function Footer() {
 
   return (
     <footer className="relative mt-auto overflow-hidden bg-rpk-ink text-white">
-      <Container className="pt-20 pb-10 sm:pt-24">
+      <Container className="pt-20 pb-10 sm:pt-24 compact:pt-12 compact:pb-8 compact:sm:pt-14">
         <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
           <Exchange
             question={
@@ -735,7 +735,7 @@ function Footer() {
           )}
         </div>
 
-        <div className="mt-16 grid gap-14 border-t border-rpk-ink-line pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+        <div className="mt-16 grid gap-14 border-t border-rpk-ink-line pt-14 compact:mt-10 compact:gap-10 compact:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
           <div>
             <Link to="/" aria-label={`${brand} home`} className="inline-block rounded-md">
               <RespokLogo
@@ -777,7 +777,7 @@ function Footer() {
           </nav>
         </div>
 
-        <div className="mt-14 flex flex-col gap-6 border-t border-rpk-ink-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-6 border-t border-rpk-ink-line pt-8 compact:mt-9 compact:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-rpk-mono text-[12px] tracking-[0.04em] text-white/60">
             {footer.copyright}
           </p>

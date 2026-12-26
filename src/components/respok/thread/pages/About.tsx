@@ -64,16 +64,19 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
               <span id={valuesId}>{THREAD_COPY.about.valuesQuestion}</span>
             </QuestionPill>
           </Reveal>
-          <ol className="mt-12 grid gap-6 sm:mt-14 md:grid-cols-3 md:items-start lg:gap-8">
+          <ol className="mt-12 grid gap-6 sm:mt-14 md:grid-cols-3 md:items-start lg:gap-8 compact:mt-8 compact:gap-5 compact:md:items-stretch compact:lg:gap-6">
             {c.values.map((value, index) => (
               <Reveal
                 as="li"
                 key={value.title}
                 effect="from-right"
                 delay={index * 120}
-                className={cx(index === 1 && "md:mt-12", index === 2 && "md:mt-24")}
+                className={cx(
+                  index === 1 && "md:mt-12 compact:md:mt-0",
+                  index === 2 && "md:mt-24 compact:md:mt-0",
+                )}
               >
-                <AnswerCard className="flex flex-col p-7 sm:p-8">
+                <AnswerCard className="flex flex-col p-7 sm:p-8 compact:h-full">
                   <div className="flex items-center justify-between gap-4">
                     {value.icon && (
                       <IconBadge icon={value.icon} tone={index === 0 ? "signal" : "soft"} />
@@ -82,11 +85,11 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
                       {String(index + 1).padStart(2, "0")}
                     </span>
                   </div>
-                  <h3 className="mt-7 text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rpk-ink">
+                  <h3 className="mt-7 text-[26px] compact:mt-5 leading-[1.15] font-bold tracking-[-0.02em] text-rpk-ink">
                     {value.title}
                   </h3>
                   <p className={cx(TYPE.body, "mt-3 text-pretty")}>{value.body}</p>
-                  <p className="mt-6 flex items-center justify-end gap-1.5 text-rpk-signal-deep">
+                  <p className="mt-6 flex items-center justify-end gap-1.5 compact:mt-auto compact:pt-5 text-rpk-signal-deep">
                     <Timestamp>{`09:4${index + 2}`}</Timestamp>
                     <ReadTicks />
                   </p>
@@ -97,9 +100,12 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
         </Container>
       </Section>
 
-      <section aria-labelledby={teamId} className="bg-white py-16 sm:py-20 lg:py-24">
+      <section
+        aria-labelledby={teamId}
+        className="bg-white py-16 sm:py-20 lg:py-24 compact:py-11 compact:sm:py-12 compact:lg:py-14"
+      >
         <Container>
-          <div className="grid items-center gap-12 overflow-hidden rounded-[36px] rounded-ee-[10px] bg-rpk-ink px-6 py-12 text-white sm:rounded-[44px] sm:rounded-ee-[12px] sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16 lg:px-16">
+          <div className="grid items-center gap-12 overflow-hidden rounded-[36px] rounded-ee-[10px] bg-rpk-ink px-6 py-12 text-white sm:rounded-[44px] sm:rounded-ee-[12px] sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16 lg:px-16 compact:gap-10 compact:py-10 compact:sm:py-11 compact:lg:gap-14 compact:lg:px-14">
             <div>
               <Reveal effect="from-left">
                 <QuestionPill tone="white" size="md">
@@ -108,14 +114,14 @@ export function AboutPage({ settings, seoOverride }: AboutPageData) {
               </Reveal>
               <h2
                 id={teamId}
-                className="mt-8 text-[30px] leading-[1.1] font-bold tracking-[-0.02em] text-balance sm:text-[40px]"
+                className="mt-8 text-[30px] compact:mt-6 leading-[1.1] font-bold tracking-[-0.02em] text-balance sm:text-[40px]"
               >
                 {c.team.title}
               </h2>
               <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.6] text-pretty text-white/70 sm:text-[18px]">
                 {c.team.body}
               </p>
-              <ActionLink href="/contact" size="lg" arrow className="mt-9">
+              <ActionLink href="/contact" size="lg" arrow className="mt-9 compact:mt-7">
                 {c.team.cta}
               </ActionLink>
             </div>

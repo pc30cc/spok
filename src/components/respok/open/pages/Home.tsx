@@ -27,7 +27,8 @@ import {
   SectionHeader,
 } from "../ui";
 import { ChatPanel, InboxCard, Launcher, PlatformTile, StoreBadge } from "../widget";
-import { BALANCED_GRID, balancedSpans, cx, pad } from "../tokens";
+import { cx, pad } from "../tokens";
+import { BALANCED_GRID, balancedSpans } from "../../shared/grid";
 
 /** Chapter numbers follow the sections that are really on the page. */
 type Chapter = "channels" | "apps" | "chat" | "calls" | "platform" | "steps" | "modules" | "faq";

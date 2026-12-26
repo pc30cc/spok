@@ -184,19 +184,19 @@ function LegalDocument({ doc, path, pageName }: { doc: LegalDoc; path: string; p
         question={doc.question}
         title={doc.title}
         meta={
-          <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-rpk-mono text-[13px] tracking-[0.04em] text-rpk-slate">
+          <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-rpk-mono text-[13px] tracking-[0.04em] text-rpk-slate compact:flex-nowrap compact:items-start">
             <span
               aria-hidden="true"
-              className="inline-block h-2.5 w-4 rounded-full rounded-br-[2px] bg-rpk-signal"
+              className="inline-block compact:mt-[5px] compact:shrink-0 h-2.5 w-4 rounded-full rounded-br-[2px] bg-rpk-signal"
             />
-            {doc.meta}
+            <span className="compact:min-w-0">{doc.meta}</span>
           </p>
         }
       />
 
-      <section className="bg-rpk-paper py-12 sm:py-16 lg:py-20">
+      <section className="bg-rpk-paper py-12 sm:py-16 lg:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12">
         <Container>
-          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-14 xl:gap-20 compact:lg:gap-8 compact:xl:gap-10">
             <aside className="mb-8 lg:mb-0">
               <details className={cx("group bg-white shadow-rpk-card lg:hidden", SHAPE.answerSoft)}>
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[15px] font-semibold text-rpk-ink [&::-webkit-details-marker]:hidden">
@@ -220,13 +220,13 @@ function LegalDocument({ doc, path, pageName }: { doc: LegalDoc; path: string; p
               </nav>
             </aside>
 
-            <div className="min-w-0 space-y-4 sm:space-y-5">
+            <div className="min-w-0 space-y-4 sm:space-y-5 compact:space-y-3 compact:sm:space-y-4">
               {sections.map((section) => (
                 <AnswerCard
                   key={section.id}
                   as="section"
                   id={section.id}
-                  className="scroll-mt-28 p-6 sm:p-10"
+                  className="scroll-mt-28 p-6 sm:p-10 compact:sm:p-7"
                 >
                   <div className="flex items-start gap-4">
                     <span

@@ -124,7 +124,7 @@ export function DownloadAppPage({ settings, app, others }: DownloadAppPageData) 
         titleSize={name.length > 24 ? "md" : "lg"}
         lede={subtitle}
         meta={
-          <div className="mt-2 space-y-7">
+          <div className="mt-2 space-y-7 compact:space-y-5">
             <ul className="flex flex-wrap gap-2">
               {chips.map((chip) => (
                 <Chip key={chip.label} label={chip.label} value={chip.value} />
@@ -156,12 +156,12 @@ export function DownloadAppPage({ settings, app, others }: DownloadAppPageData) 
           <Container>
             <div
               className={cx(
-                "grid gap-8 lg:items-start lg:gap-10",
+                "grid gap-8 lg:items-start lg:gap-10 compact:gap-6 compact:lg:items-stretch",
                 about && features.length > 0 && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
               )}
             >
               {about && (
-                <AnswerCard className="p-7 sm:p-10">
+                <AnswerCard className="p-7 sm:p-10 compact:sm:p-8">
                   <h2
                     id={aboutId}
                     className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-rpk-ink sm:text-[30px]"
@@ -179,7 +179,12 @@ export function DownloadAppPage({ settings, app, others }: DownloadAppPageData) 
                 </AnswerCard>
               )}
               {features.length > 0 && (
-                <div className={cx("bg-rpk-ink p-7 text-white sm:p-10", SHAPE.questionCard)}>
+                <div
+                  className={cx(
+                    "bg-rpk-ink p-7 text-white sm:p-10 compact:sm:p-8",
+                    SHAPE.questionCard,
+                  )}
+                >
                   <h2 className="text-[22px] leading-[1.2] font-bold tracking-[-0.01em] sm:text-[26px]">
                     {c.app.features}
                   </h2>
@@ -201,7 +206,7 @@ export function DownloadAppPage({ settings, app, others }: DownloadAppPageData) 
             />
             <ul
               className={cx(
-                "mt-10 grid gap-5 sm:grid-cols-2 lg:gap-6",
+                "mt-10 grid gap-5 sm:grid-cols-2 lg:gap-6 compact:mt-7",
                 sortedOthers.length >= 3 && "lg:grid-cols-3",
               )}
             >

@@ -115,7 +115,7 @@ function Phone({ children, className }: { children: ReactNode; className?: strin
 function PhonePair({ c }: { c: HomeContent }) {
   const { contact, messages } = operatorChat(c);
   return (
-    <div className="relative mx-auto flex w-fit items-start">
+    <div className="relative mx-auto flex w-fit items-start compact:max-[359px]:[zoom:0.84]">
       <Phone className="relative z-0 -rotate-[4deg]">
         <div className="flex items-center justify-between px-4 pt-3 pb-3">
           <span className="text-[17px] font-bold text-rpk-ink">{THREAD_COPY.home.inbox}</span>

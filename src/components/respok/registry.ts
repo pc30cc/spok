@@ -12,6 +12,7 @@ import type { RespokTemplateModule } from "./types";
 const importers: Record<EnglishTemplate, () => Promise<{ default: RespokTemplateModule }>> = {
   open: () => import("./open"),
   "open-compact": () => import("./open/compact"),
+  "thread-compact": () => import("./thread/compact"),
   thread: () => import("./thread"),
 };
 

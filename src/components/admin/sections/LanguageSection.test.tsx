@@ -124,9 +124,9 @@ describe("English template picker", () => {
       />,
     );
     const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(4);
     const open = screen.getByRole("radio", { name: /Open —/ });
-    const thread = screen.getByRole("radio", { name: /Thread/ });
+    const thread = screen.getByRole("radio", { name: /Thread —/ });
     expect(open.getAttribute("aria-checked")).toBe("true");
     expect(thread.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(open);
@@ -135,5 +135,7 @@ describe("English template picker", () => {
     expect(onTemplate).toHaveBeenCalledWith("thread");
     fireEvent.click(screen.getByRole("radio", { name: /Open فشرده/ }));
     expect(onTemplate).toHaveBeenLastCalledWith("open-compact");
+    fireEvent.click(screen.getByRole("radio", { name: /Thread فشرده/ }));
+    expect(onTemplate).toHaveBeenLastCalledWith("thread-compact");
   });
 });

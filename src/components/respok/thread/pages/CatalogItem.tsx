@@ -12,7 +12,7 @@ import { JsonLd } from "../../shared/JsonLd";
 import { Markdown } from "../../shared/Markdown";
 import { Reveal } from "../../shared/Reveal";
 import { catalogItemJsonLd, withOverride } from "../../shared/structured";
-import { CatalogCard } from "../catalog";
+import { CatalogCard, catalogGridClass } from "../catalog";
 import { THREAD_COPY } from "../copy";
 import { SHAPE, cx } from "../classes";
 import { humanizeSlug, useEnglishText, useGatedList } from "../labels";
@@ -177,11 +177,14 @@ export function CatalogItemPage({
         meta={actions}
       />
 
-      <div className="bg-rpk-paper py-14 sm:py-16 lg:py-20">
+      <div className="bg-rpk-paper py-14 sm:py-16 lg:py-20 compact:py-11 compact:sm:py-12 compact:lg:py-14">
         <Container>
           {description ? (
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-10">
-              <AnswerCard as="article" className="px-6 py-8 sm:px-10 sm:py-12 lg:px-14">
+              <AnswerCard
+                as="article"
+                className="px-6 py-8 sm:px-10 sm:py-12 lg:px-14 compact:sm:py-9 compact:lg:px-12"
+              >
                 <Markdown className="tt-prose mx-auto max-w-[44rem] [&>:first-child]:!mt-0">
                   {description}
                 </Markdown>
@@ -212,7 +215,7 @@ export function CatalogItemPage({
                   {c.detail.features(title)}
                 </h2>
               </div>
-              <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:gap-5">
+              <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:gap-5 compact:mt-7">
                 {bullets.map((bullet, index) => (
                   <Reveal as="li" key={bullet} delay={(index % 2) * 90}>
                     <AnswerCard className="flex h-full items-start gap-4 p-6">
@@ -224,7 +227,9 @@ export function CatalogItemPage({
               </ul>
             </section>
           ) : null}
-          <div className={cx(description || bullets.length > 0 ? "mt-12" : "")}>{backLink}</div>
+          <div className={cx(description || bullets.length > 0 ? "mt-12 compact:mt-6" : "")}>
+            {backLink}
+          </div>
         </Container>
       </div>
 
@@ -236,7 +241,7 @@ export function CatalogItemPage({
               question={THREAD_COPY.catalog.relatedQuestion}
               title={c.detail.related}
             />
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            <ul className={cx("mt-10 compact:mt-7", catalogGridClass(relatedItems.length))}>
               {relatedItems.map((entry, index) => (
                 <Reveal as="li" key={entry.id} delay={(index % 3) * 90}>
                   <CatalogCard

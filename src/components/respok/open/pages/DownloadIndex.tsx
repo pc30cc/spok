@@ -14,7 +14,8 @@ import { EmptyState } from "../blocks";
 import { OPEN_COPY } from "../copy";
 import { Card, ChapterHero, Container, Dot, Eyebrow, IconTile, SectionHeader } from "../ui";
 import { PlatformTile, StoreBadge } from "../widget";
-import { BALANCED_GRID, balancedSpans, cx, pad } from "../tokens";
+import { cx, pad } from "../tokens";
+import { BALANCED_GRID, balancedSpans } from "../../shared/grid";
 
 export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndexPageData) {
   const { brand, t } = useRespok();

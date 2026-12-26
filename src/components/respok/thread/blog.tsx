@@ -104,7 +104,9 @@ function PostCard({
         aria-hidden="true"
         className={cx(
           "block overflow-hidden rounded-[20px] bg-rpk-paper",
-          featured ? "aspect-[16/10] lg:aspect-auto lg:min-h-[400px]" : "aspect-[16/10]",
+          featured
+            ? "aspect-[16/10] lg:aspect-auto lg:min-h-[400px] compact:lg:min-h-[330px]"
+            : "aspect-[16/10]",
         )}
       >
         {post.coverImage ? (
@@ -213,7 +215,7 @@ export function PostGrid({
   return (
     <ul
       className={cx(
-        "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8",
+        "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8 compact:gap-5 compact:lg:gap-6",
         posts.length !== 2 && "lg:grid-cols-3",
       )}
     >

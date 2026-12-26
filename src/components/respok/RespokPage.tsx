@@ -11,7 +11,7 @@ import type { RespokPageKey, RespokPageProps } from "./types";
 
 /**
  * Entry point used by every public route when the site language is English: renders
- * the active Respok template (Open, Open Compact or Thread) around the requested page.
+ * the active Respok template (Open or Thread, or their compact layouts) around the requested page.
  */
 export function RespokPage<K extends RespokPageKey>({
   page,

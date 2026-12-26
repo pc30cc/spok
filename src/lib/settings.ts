@@ -200,21 +200,22 @@ export interface SearchConsoleSettings {
 }
 
 /**
- * The English (Respok) site templates: one per brand-kit logo direction, plus
- * "open-compact", a layout of Open with less empty space.
+ * The English (Respok) site templates: one per brand-kit logo direction, each with a
+ * "-compact" sub-template (the same design with less empty space).
  */
-export type EnglishTemplate = "open" | "open-compact" | "thread";
+export type EnglishTemplate = "open" | "open-compact" | "thread" | "thread-compact";
 export const ENGLISH_TEMPLATES: readonly EnglishTemplate[] = [
   "open",
   "open-compact",
   "thread",
+  "thread-compact",
 ];
 
 export interface LocalizationSettings {
   language: "fa" | "en";
   /** English versions of editor-managed content, keyed by the original text. */
   english: Record<string, string>;
-  /** Design of the English site: "open" (bubble + dot), "open-compact" (its compact layout) or "thread" (message pills). */
+  /** Design of the English site: "open" (bubble + dot) or "thread" (message pills), or their "-compact" layouts. */
   englishTemplate?: EnglishTemplate | undefined;
 }
 
@@ -412,9 +413,9 @@ export function getEnglishTemplate(settings: SiteSettings): EnglishTemplate {
   return template && ENGLISH_TEMPLATES.includes(template) ? template : "open";
 }
 
-/** Brand-kit direction of a template: its logo, icons and styles ("open-compact" is Open's). */
+/** Brand-kit direction of a template: its logo, icons and styles (a "-compact" template uses its parent's). */
 export function getEnglishTemplateFamily(template: EnglishTemplate): "open" | "thread" {
-  return template === "thread" ? "thread" : "open";
+  return template.startsWith("thread") ? "thread" : "open";
 }
 
 /** نام برند برای صفحات انگلیسی؛ اگر تنظیم نشده باشد به Webyar برمی‌گردد. */

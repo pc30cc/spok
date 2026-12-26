@@ -4,7 +4,7 @@ import type { DownloadIndexPageData } from "../../types";
 import { useContent, type ContentFlags } from "../../content";
 import { getDownloadContent } from "../../content/download";
 import { PLATFORM_EN, sortApps } from "../../shared/apps";
-import { useRespok } from "../../shared/context";
+import { useCompactLayout, useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
 import { Reveal } from "../../shared/Reveal";
 import { downloadIndexJsonLd, withOverride } from "../../shared/structured";
@@ -27,6 +27,7 @@ import {
 
 export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndexPageData) {
   const { brand } = useRespok();
+  const compact = useCompactLayout();
   const en = useEnglishText();
   const sorted = sortApps(apps);
   const platformKey = sorted.map((app) => app.platform).join(",");
@@ -66,7 +67,7 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
           sorted.length > 0 && (
             <ul
               aria-label={THREAD_COPY.download.storesLabel}
-              className="mt-4 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3"
+              className="mt-4 grid grid-cols-2 gap-2.5 compact:max-[359px]:grid-cols-1 sm:flex sm:flex-wrap sm:gap-3"
             >
               {sorted.map((app) => (
                 <li key={app.id} className="min-w-0">
@@ -114,7 +115,7 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
               />
               <ul
                 className={cx(
-                  "mt-10 grid gap-5 sm:mt-12 sm:grid-cols-2 lg:gap-6",
+                  "mt-10 grid gap-5 sm:mt-12 compact:mt-7 sm:grid-cols-2 lg:gap-6",
                   sorted.length === 1 && "sm:max-w-sm sm:grid-cols-1",
                   sorted.length === 3 && "lg:grid-cols-3",
                   sorted.length >= 4 && "lg:grid-cols-4",
@@ -122,7 +123,11 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
               >
                 {sorted.map((app, index) => (
                   <Reveal as="li" key={app.id} delay={(index % 4) * 80}>
-                    <AppCard app={app} headingLevel="h3" detailsLabel={c.viewDetails} />
+                    <AppCard
+                      app={app}
+                      headingLevel="h3"
+                      detailsLabel={compact ? THREAD_COPY.home.appDetails : c.viewDetails}
+                    />
                   </Reveal>
                 ))}
               </ul>
@@ -138,14 +143,14 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
               <span id={perksId}>{THREAD_COPY.download.perksQuestion}</span>
             </QuestionPill>
           </Reveal>
-          <ul className="mt-10 grid gap-5 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          <ul className="mt-10 grid gap-5 sm:mt-12 compact:mt-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {c.perks.map((perk, index) => (
               <Reveal as="li" key={perk.title} effect="from-right" delay={index * 90}>
                 <AnswerCard className="h-full p-6 ring-1 ring-rpk-mist/70 sm:p-7">
                   {perk.icon && (
                     <IconBadge icon={perk.icon} tone={index === 0 ? "signal" : "soft"} />
                   )}
-                  <h3 className="mt-6 text-[19px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
+                  <h3 className="mt-6 compact:mt-5 text-[19px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
                     {perk.title}
                   </h3>
                   <p className="mt-2 text-[15px] leading-[1.6] text-pretty text-rpk-slate">

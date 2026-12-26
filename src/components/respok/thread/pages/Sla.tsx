@@ -2,7 +2,7 @@ import { buildBreadcrumbJsonLd } from "@/lib/seo-meta";
 import type { LegalPageData } from "../../types";
 import { useContent } from "../../content";
 import { getSlaContent } from "../../content/legal";
-import { useRespok } from "../../shared/context";
+import { useCompactLayout, useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
 import { THREAD_COPY } from "../copy";
 import { SHAPE, cx } from "../classes";
@@ -12,6 +12,7 @@ import { Reveal } from "../../shared/Reveal";
 export function SlaPage({ settings }: LegalPageData) {
   const { brand, siteUrl } = useRespok();
   const copy = useContent(getSlaContent);
+  const compact = useCompactLayout();
   const [uptimeLabel = "", creditLabel = ""] = copy.credits.columns;
 
   const jsonLd = [
@@ -34,14 +35,17 @@ export function SlaPage({ settings }: LegalPageData) {
       <JsonLd data={jsonLd} />
       <PageOpener question={copy.question} title={copy.title} lede={copy.lede} />
 
-      <section aria-label={THREAD_COPY.sla.statsLabel} className="bg-rpk-paper py-14 sm:py-20">
+      <section
+        aria-label={THREAD_COPY.sla.statsLabel}
+        className="bg-rpk-paper py-14 sm:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12"
+      >
         <Container>
           <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
             {copy.stats.map((stat, index) => (
               <Reveal as="li" key={stat.title} delay={index * 90}>
                 <AnswerCard className="flex h-full flex-col p-6 sm:p-7">
                   {stat.icon && <IconBadge icon={stat.icon} tone="soft" />}
-                  <p className="mt-8 flex items-end text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance text-rpk-ink tabular-nums sm:text-[38px] xl:min-h-[2.1em]">
+                  <p className="mt-8 flex items-end compact:mt-6 text-[34px] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance text-rpk-ink tabular-nums sm:text-[38px] xl:min-h-[2.1em]">
                     {stat.value}
                   </p>
                   <h2 className="mt-4 text-[17px] leading-[1.3] font-bold text-rpk-ink">
@@ -55,15 +59,19 @@ export function SlaPage({ settings }: LegalPageData) {
         </Container>
       </section>
 
-      <section aria-labelledby="sla-credits" className="bg-white py-16 sm:py-24">
+      <section
+        aria-labelledby="sla-credits"
+        className="bg-white py-16 sm:py-24 compact:py-11 compact:sm:py-12 compact:lg:py-14"
+      >
         <Container>
           <SectionHeader
             id="sla-credits"
             question={THREAD_COPY.sla.creditsQuestion}
             title={copy.credits.title}
             lede={copy.credits.lede}
+            split={compact}
           />
-          <AnswerCard className="mt-10 overflow-hidden ring-1 ring-rpk-mist sm:mt-12">
+          <AnswerCard className="mt-10 overflow-hidden ring-1 ring-rpk-mist sm:mt-12 compact:mt-7">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] border-collapse text-left">
                 <caption className="sr-only">{copy.credits.title}</caption>

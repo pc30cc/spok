@@ -85,7 +85,7 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
       <JsonLd data={jsonLd} />
       <article>
         <header className="bg-white">
-          <Container className="pt-8 pb-12 sm:pt-12 sm:pb-14">
+          <Container className="pt-8 pb-12 sm:pt-12 sm:pb-14 compact:pt-6 compact:pb-8 compact:sm:pt-7 compact:sm:pb-9">
             <div className="mx-auto max-w-[760px]">
               <Link
                 to="/blog"
@@ -100,7 +100,7 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
               </Link>
 
               {/* The article column follows the post's language (Persian posts align right). */}
-              <div dir={titleDir} className="mt-10 sm:mt-14">
+              <div dir={titleDir} className="mt-10 sm:mt-14 compact:mt-5 compact:sm:mt-6">
                 {post.categorySlug ? (
                   <Link
                     to="/blog"
@@ -112,11 +112,11 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
                 ) : (
                   <span className={chipClass(false, "!min-h-9 !text-[13px]")}>{category}</span>
                 )}
-                <h1 className="mt-6 text-[36px] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance break-words text-rpk-ink sm:text-[52px] lg:text-[60px]">
+                <h1 className="mt-6 compact:mt-5 text-[36px] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance break-words text-rpk-ink sm:text-[52px] lg:text-[60px]">
                   {post.title}
                 </h1>
 
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div className="mt-8 compact:mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <div className="flex items-center gap-3">
                     {author === brand ? (
                       <span
@@ -161,7 +161,7 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
           <Container wide className="pb-4">
             <div
               className={cx(
-                "aspect-[16/9] overflow-hidden bg-rpk-paper sm:aspect-[2/1]",
+                "aspect-[16/9] overflow-hidden bg-rpk-paper sm:aspect-[2/1] compact:sm:aspect-[5/2] compact:lg:aspect-[3/1]",
                 "rounded-[28px] rounded-br-[6px] sm:rounded-[40px] sm:rounded-br-[8px]",
               )}
             >
@@ -181,7 +181,7 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
           </Container>
         </header>
 
-        <div className="bg-white pt-12 pb-20 sm:pt-16 sm:pb-28">
+        <div className="bg-white pt-12 pb-20 sm:pt-16 sm:pb-28 compact:pt-9 compact:pb-12 compact:sm:pt-11 compact:sm:pb-14">
           <Container>
             <div dir={textDir(post.content)} className="mx-auto max-w-[760px]">
               {post.excerpt && (
@@ -193,7 +193,10 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
                 </p>
               )}
               {post.excerpt && (
-                <div aria-hidden="true" className="my-10 flex items-center gap-2 sm:my-12">
+                <div
+                  aria-hidden="true"
+                  className="my-10 flex items-center gap-2 sm:my-12 compact:my-7"
+                >
                   <span className={cx("h-3 w-6 bg-rpk-ink", SHAPE.question)} />
                   <span className={cx("h-3 w-8 bg-rpk-signal", SHAPE.answer)} />
                   <span className="h-px flex-1 bg-rpk-mist" />
@@ -204,7 +207,7 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
               </Markdown>
 
               {post.tags.length > 0 && (
-                <div className="mt-14 border-t border-rpk-mist pt-8">
+                <div className="mt-14 border-t border-rpk-mist pt-8 compact:mt-10 compact:pt-6">
                   <h2 className="font-rpk-mono text-[12px] tracking-[0.08em] text-rpk-slate uppercase">
                     {copy.tags}
                   </h2>
@@ -233,13 +236,16 @@ export function BlogPostPage({ settings, post, related }: BlogPostPageData) {
       </article>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-posts" className="bg-rpk-paper py-16 sm:py-24">
+        <section
+          aria-labelledby="related-posts"
+          className="bg-rpk-paper py-16 sm:py-24 compact:py-11 compact:sm:py-12 compact:lg:py-14"
+        >
           <Container>
             <SectionHeader
               id="related-posts"
               question={THREAD_COPY.blog.relatedQuestion}
               title={copy.related}
-              className="mb-10 sm:mb-12"
+              className="mb-10 sm:mb-12 compact:mb-7"
             />
             <PostGrid posts={related.slice(0, 3)} headingLevel="h3" />
           </Container>

@@ -109,9 +109,9 @@ export function ContactPage({ settings }: ContactPageData) {
       <JsonLd data={jsonLd} />
       <PageOpener question={copy.question} title={copy.title} lede={copy.lede} />
 
-      <section className="bg-rpk-paper py-12 sm:py-16 lg:py-20">
+      <section className="bg-rpk-paper py-12 sm:py-16 lg:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12">
         <Container>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 xl:gap-14">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 xl:gap-14 compact:lg:gap-8">
             {/* The form is drawn as the Respok chat panel. */}
             <div
               className={cx(
@@ -138,7 +138,7 @@ export function ContactPage({ settings }: ContactPageData) {
                 onSubmit={(event) => {
                   void form.submit(event).then(() => setAttempt((n) => n + 1));
                 }}
-                className="px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-8"
+                className="px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-8 compact:sm:pt-7 compact:sm:pb-7"
               >
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
@@ -257,7 +257,7 @@ export function ContactPage({ settings }: ContactPageData) {
               </form>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-8 compact:space-y-6">
               {hasCards && (
                 <div>
                   <Eyebrow className="mb-4">{THREAD_COPY.contact.reachQuestion}</Eyebrow>

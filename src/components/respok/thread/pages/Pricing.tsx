@@ -161,7 +161,7 @@ function PlanCard({ plan, copy }: { plan: RespokPlan; copy: PricingCopy }) {
   return (
     <article
       className={cx(
-        "relative flex h-full flex-col p-7 sm:p-8",
+        "relative flex h-full flex-col p-7 sm:p-8 compact:sm:p-7",
         dark
           ? cx(
               SHAPE.questionCard,
@@ -316,7 +316,7 @@ function Comparison({
           aria-labelledby={headingId}
           tabIndex={0}
           className={cx(
-            "mt-10 overflow-x-auto bg-white shadow-rpk-card ring-1 ring-rpk-mist sm:mt-12",
+            "mt-10 overflow-x-auto bg-white shadow-rpk-card ring-1 ring-rpk-mist sm:mt-12 compact:mt-7",
             "rounded-[28px] rounded-ee-[6px]",
           )}
         >
@@ -488,7 +488,7 @@ function PlanList({
   return (
     <section
       aria-label={THREAD_COPY.pricing.plansLabel}
-      className="bg-rpk-paper py-14 sm:py-16 lg:py-20"
+      className="bg-rpk-paper py-14 sm:py-16 lg:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12"
     >
       <Container>
         {lead ? <div className={cx(width, "mb-6 sm:mb-8")}>{lead}</div> : null}
@@ -567,7 +567,7 @@ export function PricingPage(data: PricingPageData) {
         lede={copy.lede}
       >
         {(model.showYearly || model.currency === "Toman" || tabs.length > 0) && (
-          <div className="mt-10 flex flex-col items-start gap-4">
+          <div className="mt-10 flex flex-col items-start gap-4 compact:mt-7 compact:flex-row compact:flex-wrap">
             {(model.showYearly || model.currency === "Toman") && (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {model.showYearly && (
@@ -619,7 +619,10 @@ export function PricingPage(data: PricingPageData) {
         />
       )}
 
-      <section aria-labelledby={questionsId} className="bg-rpk-paper py-16 sm:py-20">
+      <section
+        aria-labelledby={questionsId}
+        className="bg-rpk-paper py-16 sm:py-20 compact:py-11 compact:sm:py-12"
+      >
         <Container>
           <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
             <Exchange

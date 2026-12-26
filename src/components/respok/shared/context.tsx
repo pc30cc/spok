@@ -51,3 +51,8 @@ export function useRespok(): RespokContextValue {
   if (!value) throw new Error("useRespok must be used inside <RespokPage>");
   return value;
 }
+
+/** The "-compact" templates: the same pages with fuller rows and less empty space. */
+export function useCompactLayout(): boolean {
+  return useRespok().template.endsWith("-compact");
+}

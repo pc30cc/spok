@@ -15,7 +15,8 @@ import type { DownloadAppPageData } from "../../types";
 import { OPEN_COPY } from "../copy";
 import { Badge, Card, Container, CornerDot, Dot, Eyebrow, GiantBubble, SectionHeader } from "../ui";
 import { AppIllustration, PlatformTile, StoreBadge } from "../widget";
-import { BALANCED_GRID, balancedSpans, cx, displayClass, pad } from "../tokens";
+import { cx, displayClass, pad } from "../tokens";
+import { BALANCED_GRID, balancedSpans } from "../../shared/grid";
 
 export function DownloadAppPage({ app, others, settings }: DownloadAppPageData) {
   const { brand, t, callEnabled, aiEnabled } = useRespok();

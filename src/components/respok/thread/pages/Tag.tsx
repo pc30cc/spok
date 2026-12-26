@@ -61,7 +61,10 @@ export function TagPage({ settings, posts, slug }: TagPageData) {
         }
         meta={<Badge tone="ink">{copy.tag.count(posts.length)}</Badge>}
       />
-      <section aria-label={copy.title} className="bg-rpk-paper py-12 sm:py-16 lg:py-20">
+      <section
+        aria-label={copy.title}
+        className="bg-rpk-paper py-12 sm:py-16 lg:py-20 compact:py-10 compact:sm:py-11 compact:lg:py-12"
+      >
         <Container>
           <PostGrid posts={posts} />
         </Container>

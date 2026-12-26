@@ -36,9 +36,9 @@ function HelpCard({
 }) {
   return (
     <Reveal as="li" delay={delay}>
-      <AnswerCard tone="paper" className="flex h-full flex-col p-6 sm:p-8">
+      <AnswerCard tone="paper" className="flex h-full flex-col p-6 sm:p-8 compact:sm:p-6">
         <IconBadge icon={icon} tone="soft" />
-        <h2 className="mt-6 text-[20px] leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
+        <h2 className="mt-6 text-[20px] compact:mt-5 leading-[1.25] font-bold tracking-[-0.01em] text-rpk-ink">
           {title}
         </h2>
         <div className="mt-3 space-y-3 text-[16px] leading-[1.6] text-rpk-slate">{children}</div>
@@ -118,9 +118,12 @@ export function HelpPage({ settings }: LegalPageData) {
       <JsonLd data={jsonLd} />
       <PageOpener question={copy.question} title={copy.title} lede={copy.lede} />
 
-      <section aria-label={copy.eyebrow} className="bg-white pb-16 sm:pb-24">
+      <section
+        aria-label={copy.eyebrow}
+        className="bg-white pb-16 sm:pb-24 compact:pb-11 compact:sm:pb-12 compact:lg:pb-14"
+      >
         <Container>
-          <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+          <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 compact:xl:grid-cols-4">
             <HelpCard icon={Mail} title={cards.email.title}>
               <p className="text-[18px]">{emailLink}</p>
               <p>{cards.email.body}</p>
@@ -196,19 +199,22 @@ export function HelpPage({ settings }: LegalPageData) {
         </Container>
       </section>
 
-      <section aria-labelledby="help-faq" className="bg-rpk-paper py-16 sm:py-24">
+      <section
+        aria-labelledby="help-faq"
+        className="bg-rpk-paper py-16 sm:py-24 compact:py-11 compact:sm:py-12 compact:lg:py-14"
+      >
         <Container>
           <SectionHeader
             id="help-faq"
             question={THREAD_COPY.help.faqQuestion}
             title={copy.faqTitle}
           />
-          <ol className="relative mt-12 space-y-10 sm:mt-16">
+          <ol className="relative mt-12 space-y-10 sm:mt-16 compact:mt-8 compact:grid compact:gap-x-8 compact:gap-y-7 compact:space-y-0 compact:lg:grid-cols-2">
             {copy.faqs.map((faq, index) => (
               <li key={faq.q} className="flex flex-col gap-3">
                 <Reveal
                   effect="from-left"
-                  className="flex max-w-[92%] items-end gap-3 sm:max-w-[72%]"
+                  className="flex max-w-[92%] items-end gap-3 sm:max-w-[72%] compact:max-w-full"
                 >
                   <h3
                     className={cx(
@@ -221,7 +227,7 @@ export function HelpPage({ settings }: LegalPageData) {
                   <Timestamp className="mb-2 hidden sm:inline">{clock(index * 3)}</Timestamp>
                 </Reveal>
                 <Reveal effect="from-right" delay={120} className="flex flex-col items-end">
-                  <AnswerCard className="max-w-[92%] px-5 py-4 sm:max-w-[72%] sm:px-7 sm:py-5">
+                  <AnswerCard className="max-w-[92%] px-5 py-4 sm:max-w-[72%] sm:px-7 sm:py-5 compact:ml-8 compact:max-w-none compact:sm:ml-12 compact:sm:px-6">
                     <p className="text-[16px] leading-[1.65] text-rpk-ink/85">{faq.a}</p>
                   </AnswerCard>
                   <span className="mt-2 mr-2 flex items-center gap-1.5 text-rpk-slate">
@@ -233,10 +239,13 @@ export function HelpPage({ settings }: LegalPageData) {
             ))}
           </ol>
 
-          <Reveal effect="from-right" className="mt-16 flex flex-col items-end sm:mt-20">
+          <Reveal
+            effect="from-right"
+            className="mt-16 flex flex-col items-end sm:mt-20 compact:mt-9"
+          >
             <AnswerCard
               tone="soft"
-              className="max-w-[92%] px-6 py-5 sm:max-w-[72%] sm:px-8 sm:py-7"
+              className="max-w-[92%] px-6 py-5 sm:max-w-[72%] sm:px-8 sm:py-7 compact:w-full compact:max-w-none compact:sm:py-5"
             >
               <p className="text-[17px] leading-[1.6] text-rpk-ink sm:text-[19px]">
                 {email

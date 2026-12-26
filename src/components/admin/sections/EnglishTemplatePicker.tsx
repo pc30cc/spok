@@ -24,6 +24,11 @@ const INFO: Record<EnglishTemplate, { title: string; description: string }> = {
     description:
       "طراحی روشن و گفتگومحور بر پایه لوگوی Thread: صفحه مثل یک گفتگو خوانده می‌شود؛ پرسش با کپسول سرمه‌ای و پاسخ با کپسول مرجانی.",
   },
+  "thread-compact": {
+    title: "Thread فشرده — زیرقالب Thread",
+    description:
+      "همان طراحی Thread با فضای خالی کمتر: متن و ویجت کنار هم در بالای صفحه، ردیف‌های پر و صفحه‌های کوتاه‌تر.",
+  },
 };
 
 /** Small, static preview of each template's look (no page code is loaded). */
@@ -54,6 +59,27 @@ function Preview({ template }: { template: EnglishTemplate }) {
         <div className="mt-2 flex gap-1.5">
           {[0, 1, 2, 3].map((i) => (
             <span key={i} className="h-4 flex-1 rounded-[5px] rounded-br-[1px] bg-[#29264a]" />
+          ))}
+        </div>
+      </div>
+    );
+  if (template === "thread-compact")
+    return (
+      <div dir="ltr" className="h-28 overflow-hidden rounded-lg bg-[#F5F5F8] p-3">
+        <RespokLogo concept="thread" height={16} />
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex flex-1 flex-col gap-1.5">
+            <span className="h-4 w-4/5 rounded-full rounded-bl-[3px] bg-[#16142B]" />
+            <span className="h-4 w-4/5 self-end rounded-full rounded-br-[3px] bg-[#FF5A3C]" />
+          </div>
+          <div className="h-10 flex-1 rounded-[10px] rounded-br-[2px] bg-white ring-1 ring-[#E4E3EC]" />
+        </div>
+        <div className="mt-2 flex gap-1.5">
+          {[0, 1, 2, 3].map((i) => (
+            <span
+              key={i}
+              className="h-5 flex-1 rounded-[6px] rounded-br-[1px] bg-white ring-1 ring-[#E4E3EC]"
+            />
           ))}
         </div>
       </div>
@@ -99,7 +125,7 @@ export function EnglishTemplatePicker({
       <div
         role="radiogroup"
         aria-label="قالب سایت انگلیسی"
-        className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        className="mt-4 grid gap-3 sm:grid-cols-2"
       >
         {ENGLISH_TEMPLATES.map((template) => {
           const selected = template === active;

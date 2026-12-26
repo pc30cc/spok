@@ -11,6 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, CheckCheck, type LucideIcon } from "lucide-react";
 import { RESPOK_SYMBOL } from "../RespokLogo";
 import { SHAPE, TYPE, actionClass, cx, type ActionSize, type ActionVariant } from "./classes";
+import { useCompactLayout } from "../shared/context";
 import { Reveal } from "../shared/Reveal";
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
@@ -405,34 +406,55 @@ export function PageOpener({
   children?: ReactNode;
   className?: string;
 }) {
+  const compact = useCompactLayout();
+  // Compact: the lede and the actions sit beside the title instead of under it.
+  const split = compact && !aside && !!(lede || meta);
+  const details = (
+    <>
+      {lede && (
+        <p className={cx(TYPE.lede, split ? "max-w-[34rem]" : "mt-6 max-w-[42rem]", "text-pretty")}>
+          {lede}
+        </p>
+      )}
+      {meta && <div className={cx(!split || lede ? "mt-6" : "", "compact:mt-5")}>{meta}</div>}
+    </>
+  );
   const text = (
-    <div className={cx(!aside && "lg:max-w-[640px] xl:max-w-[760px]")}>
-      {before && <div className="mb-8 sm:mb-10">{before}</div>}
+    <div className={cx(!aside && !split && "lg:max-w-[640px] xl:max-w-[760px]")}>
+      {before && !split && <div className="mb-8 sm:mb-10 compact:mb-6">{before}</div>}
       <Conversation question={question} />
-      <div className="mt-10 sm:mt-12">
-        {eyebrow && <Eyebrow className="mb-4">{eyebrow}</Eyebrow>}
+      <div className="mt-10 sm:mt-12 compact:mt-7 compact:sm:mt-8">
+        {eyebrow && <Eyebrow className="mb-4 compact:mb-3">{eyebrow}</Eyebrow>}
         <h1
           className={cx(
             titleSize === "md" ? TYPE.displayMd : TYPE.display,
+            split && titleSize === "md" && "lg:!text-[54px]",
             "text-balance text-rpk-ink",
           )}
         >
           {title}
         </h1>
       </div>
-      {lede && <p className={cx(TYPE.lede, "mt-6 max-w-[42rem] text-pretty")}>{lede}</p>}
-      {meta && <div className="mt-6">{meta}</div>}
+      {!split && details}
     </div>
   );
   return (
     <section className={cx("relative overflow-hidden bg-white", className)}>
       {!aside && <OpenerMark compact={!!children} />}
-      <Container className="relative pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+      <Container className="relative pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24 compact:pt-9 compact:pb-11 compact:sm:pt-11 compact:sm:pb-12 compact:lg:pt-12 compact:lg:pb-14">
         {aside ? (
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-center lg:gap-16">
             {text}
             <div className="min-w-0">{aside}</div>
           </div>
+        ) : split ? (
+          <>
+            {before && <div className="mb-6">{before}</div>}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end lg:gap-x-10">
+              <div className="min-w-0">{text}</div>
+              <div className="min-w-0 lg:pb-1.5">{details}</div>
+            </div>
+          </>
         ) : (
           text
         )}
@@ -464,6 +486,9 @@ export function OpenerMark({
       className={cx(
         "pointer-events-none absolute right-[-64px] hidden lg:block xl:right-[max(-64px,calc((100vw-1152px)/2-250px))]",
         compact ? "top-12" : "top-1/2 -translate-y-[46%]",
+        // Compact pages use the row for the lede: the mark is small and starts past the text.
+        !away &&
+          "compact:top-6 compact:hidden compact:translate-y-0 compact:xl:right-[calc((100vw-1152px)/2-230px)] compact:xl:block",
       )}
     >
       <div>
@@ -473,6 +498,7 @@ export function OpenerMark({
           className={cx(
             "block h-auto overflow-visible",
             compact ? "w-[300px] xl:w-[340px]" : "w-[340px] xl:w-[440px]",
+            !away && "compact:xl:w-[260px]",
           )}
         >
           <path d={MARK.main} fill="#E4E3EC" fillOpacity={0.55} />
@@ -576,6 +602,7 @@ export function SectionHeader({
   center = false,
   tone = "light",
   as: Heading = "h2",
+  split = false,
 }: {
   question?: string;
   /** Mono label next to the question pill. */
@@ -589,15 +616,25 @@ export function SectionHeader({
   /** "dark" on Ink bands. */
   tone?: "light" | "dark";
   as?: "h2" | "h3";
+  /** Title on the left and lede on the right, over the full width (from lg). */
+  split?: boolean;
 }) {
   const dark = tone === "dark";
   return (
-    <div className={cx("max-w-3xl", center && "mx-auto text-center", className)}>
+    <div
+      className={cx(
+        split
+          ? "lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-10"
+          : cx("max-w-3xl", center && "mx-auto text-center"),
+        className,
+      )}
+    >
       {question && (
         <Reveal
           effect="from-left"
           className={cx(
-            "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2",
+            "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 compact:mb-5",
+            split && "lg:col-span-12",
             center && "justify-center",
           )}
         >
@@ -617,13 +654,18 @@ export function SectionHeader({
         </Reveal>
       )}
       {eyebrow && (
-        <Eyebrow className="mb-3" tone={dark ? "light" : "slate"}>
+        <Eyebrow className={cx("mb-3", split && "lg:col-span-12")} tone={dark ? "light" : "slate"}>
           {eyebrow}
         </Eyebrow>
       )}
       <Heading
         id={id}
-        className={cx(TYPE.h2, "text-balance", dark ? "text-white" : "text-rpk-ink")}
+        className={cx(
+          TYPE.h2,
+          "text-balance",
+          split && "lg:col-span-7",
+          dark ? "text-white" : "text-rpk-ink",
+        )}
       >
         {title}
       </Heading>
@@ -632,6 +674,7 @@ export function SectionHeader({
           className={cx(
             TYPE.body,
             "mt-4 max-w-2xl text-pretty",
+            split && "lg:col-span-5 lg:mt-0",
             center && "mx-auto",
             dark && "!text-white/70",
           )}
@@ -665,7 +708,7 @@ export function Section({
       aria-labelledby={labelledBy}
       aria-label={label}
       className={cx(
-        "relative scroll-mt-24 py-20 sm:py-24 lg:py-28",
+        "relative scroll-mt-24 py-20 sm:py-24 lg:py-28 compact:py-12 compact:sm:py-14 compact:lg:py-16",
         tone === "white" && "bg-white",
         tone === "paper" && "bg-rpk-paper",
         tone === "ink" && "bg-rpk-ink text-white",

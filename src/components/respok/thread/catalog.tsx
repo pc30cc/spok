@@ -48,7 +48,7 @@ export function CatalogCard({
         icon={Icon}
         className="transition-colors duration-200 group-hover/card:bg-rpk-ink group-hover/card:text-white group-hover/card:ring-rpk-ink"
       />
-      <Heading className="mt-6 text-[20px] leading-[1.25] font-bold tracking-[-0.01em] text-balance text-rpk-ink">
+      <Heading className="mt-6 compact:mt-5 text-[20px] leading-[1.25] font-bold tracking-[-0.01em] text-balance text-rpk-ink">
         <Link {...link} className="rounded-md after:absolute after:inset-0 after:content-['']">
           {item.title}
         </Link>
@@ -70,5 +70,14 @@ export function CatalogCard({
         />
       </span>
     </article>
+  );
+}
+
+/** Catalog card grid. Compact: two or four cards fill the row instead of leaving a gap. */
+export function catalogGridClass(count: number): string {
+  return cx(
+    "grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6",
+    count === 1 && "compact:grid-cols-1",
+    (count === 2 || count === 4) && "compact:sm:grid-cols-2",
   );
 }

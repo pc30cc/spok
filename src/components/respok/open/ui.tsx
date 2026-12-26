@@ -8,13 +8,8 @@ import type { CSSProperties, ElementType, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RESPOK_SYMBOL } from "../RespokLogo";
-import { useRespok } from "../shared/context";
+import { useCompactLayout } from "../shared/context";
 import { buttonClass, cx, displayClass } from "./tokens";
-
-/** The "Open Compact" template: the same pages with fuller rows and less empty space. */
-export function useCompactLayout(): boolean {
-  return useRespok().template === "open-compact";
-}
 
 /* ─── Shape ─────────────────────────────────────────────────────────────── */
 

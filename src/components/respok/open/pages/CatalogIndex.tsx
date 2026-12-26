@@ -14,7 +14,8 @@ import type { CatalogIndexPageData } from "../../types";
 import { CtaBubble, EmptyState } from "../blocks";
 import { OPEN_COPY } from "../copy";
 import { ActionLink, Card, ChapterHero, Container, Dot, IconTile, SectionHeader } from "../ui";
-import { BALANCED_GRID, balancedSpans, cx, pad } from "../tokens";
+import { cx, pad } from "../tokens";
+import { BALANCED_GRID, balancedSpans } from "../../shared/grid";
 
 export function CatalogIndexPage({
   kind,

@@ -4,8 +4,8 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
-/* The "Open Compact" English template: Open's pages with less empty space. */
-@custom-variant compact (&:where([data-template="open-compact"] *));
+/* The "-compact" English templates: the same pages with less empty space. */
+@custom-variant compact (&:where([data-template$="-compact"] *));
 
 /*
  * WEBYAR — سیستم طراحی فارسی (RTL)

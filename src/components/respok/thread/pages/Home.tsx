@@ -37,10 +37,10 @@ import {
 } from "../ui";
 import { BrowserFrame, Bubble, ChatPanel, Launcher, SkeletonSite, TypingBubble } from "../widget";
 
-type Tone = "white" | "paper";
+export type Tone = "white" | "paper";
 
 /** 09:41, 09:42 … decorative chat clock for transcripts. */
-function clock(step: number): string {
+export function clock(step: number): string {
   const minutes = 41 + step;
   return `${String(9 + Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
@@ -137,7 +137,7 @@ function Hero({ c, apps }: { c: HomeContent; apps: AppDto[] }) {
 
 /* ── Stage: the widget on a website ─────────────────────────────────────── */
 
-function StagePanel({ c, className }: { c: HomeContent; className?: string }) {
+export function StagePanel({ c, className }: { c: HomeContent; className?: string }) {
   const { brand } = useRespok();
   const chat = c.hero.chat;
   return (
@@ -230,7 +230,7 @@ function Stage({ c }: { c: HomeContent }) {
 /** Logos that are wordmarks (illegible at chip size) get a store glyph instead. */
 const WORDMARK_LOGOS = new Set(["WooCommerce"]);
 
-function ChannelIcon({ item }: { item: ChannelCopy }) {
+export function ChannelIcon({ item }: { item: ChannelCopy }) {
   if (WORDMARK_LOGOS.has(item.name))
     return <ShoppingBag aria-hidden="true" strokeWidth={2.2} className="size-5 shrink-0" />;
   if (item.path)
@@ -400,7 +400,7 @@ function Apps({ c, apps, tone }: { c: HomeContent; apps: AppDto[]; tone: Tone })
 
 /* ── Live chat (#features) ──────────────────────────────────────────────── */
 
-function InboxCard({ c }: { c: HomeContent }) {
+export function InboxCard({ c }: { c: HomeContent }) {
   const conversations = c.chat.conversations;
   const first = conversations[0];
   return (
@@ -522,12 +522,12 @@ function LiveChat({ c, tone }: { c: HomeContent; tone: Tone }) {
 
 /* ── Calls ──────────────────────────────────────────────────────────────── */
 
-function Calls({ video, tone }: { video: NonNullable<HomeContent["video"]>; tone: Tone }) {
+export function Calls({ video, tone }: { video: NonNullable<HomeContent["video"]>; tone: Tone }) {
   const headingId = useId();
   return (
     <Section tone={tone} labelledBy={headingId}>
       <Container>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 compact:gap-8 compact:lg:gap-12">
           <div>
             <SectionHeader
               id={headingId}
@@ -536,7 +536,7 @@ function Calls({ video, tone }: { video: NonNullable<HomeContent["video"]>; tone
               title={video.title}
               lede={video.lede}
             />
-            <ul className="mt-10 space-y-5">
+            <ul className="mt-10 space-y-5 compact:mt-7 compact:space-y-4">
               {video.features.map((feature) => (
                 <li key={feature.title} className="flex gap-4">
                   <CheckDot className="mt-[3px]" />
@@ -805,7 +805,7 @@ function Modules({ c, tone }: { c: HomeContent; tone: Tone }) {
 
 /* ── FAQ ────────────────────────────────────────────────────────────────── */
 
-function FaqThread({ items }: { items: HomeContent["faq"]["items"] }) {
+export function FaqThread({ items }: { items: HomeContent["faq"]["items"] }) {
   const baseId = useId();
   const [open, setOpen] = useState<Record<number, "typing" | "open">>({});
   const timers = useRef<Map<number, number>>(new Map());
@@ -836,7 +836,7 @@ function FaqThread({ items }: { items: HomeContent["faq"]["items"] }) {
   };
 
   return (
-    <ul className="space-y-5">
+    <ul className="space-y-5 compact:space-y-4">
       {items.map((item, index) => {
         const state = open[index];
         const questionId = `${baseId}-q${index}`;
@@ -851,7 +851,7 @@ function FaqThread({ items }: { items: HomeContent["faq"]["items"] }) {
                 aria-controls={answerId}
                 onClick={() => toggle(index)}
                 className={cx(
-                  "group/faq inline-flex min-h-12 max-w-full items-center gap-3 py-3 pr-3 pl-5 text-left text-[16px] leading-[1.35] font-semibold transition-[transform,background-color,box-shadow] duration-200 ease-rpk-spring hover:-translate-y-px active:scale-[.98] sm:text-[17px]",
+                  "group/faq inline-flex min-h-12 max-w-full compact:w-full compact:justify-between compact:pr-2.5 items-center gap-3 py-3 pr-3 pl-5 text-left text-[16px] leading-[1.35] font-semibold transition-[transform,background-color,box-shadow] duration-200 ease-rpk-spring hover:-translate-y-px active:scale-[.98] sm:text-[17px]",
                   SHAPE.question,
                   state
                     ? "bg-rpk-ink text-white"
@@ -882,7 +882,7 @@ function FaqThread({ items }: { items: HomeContent["faq"]["items"] }) {
               aria-labelledby={questionId}
               aria-busy={state === "typing" || undefined}
               hidden={!state}
-              className="mt-2 flex justify-end pl-8 sm:pl-20"
+              className="mt-2 flex justify-end pl-8 sm:pl-20 compact:sm:pl-12"
             >
               {state === "typing" ? (
                 <AnswerPill as="span" className="tt-faq-answer min-w-[92px] justify-center">

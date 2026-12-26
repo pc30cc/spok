@@ -9,7 +9,7 @@ export function NotFoundPage({ kind }: NotFoundPageData) {
   return (
     <section className="relative overflow-hidden bg-white">
       <OpenerMark away />
-      <Container className="relative flex min-h-[calc(100dvh-76px)] flex-col justify-center py-16 sm:py-24">
+      <Container className="relative flex min-h-[calc(100dvh-76px)] compact:min-h-[min(600px,calc(100dvh-76px))] flex-col justify-center py-16 sm:py-24">
         <div className="max-w-3xl">
           <Conversation
             question={copy.question}
@@ -24,7 +24,9 @@ export function NotFoundPage({ kind }: NotFoundPageData) {
               </span>
             }
           />
-          <h1 className={cx(TYPE.display, "mt-12 text-balance text-rpk-ink")}>{copy.title}</h1>
+          <h1 className={cx(TYPE.display, "mt-12 text-balance compact:mt-8 text-rpk-ink")}>
+            {copy.title}
+          </h1>
           <p className={cx(TYPE.lede, "mt-6 max-w-[36rem] text-pretty")}>{copy.body}</p>
           <div className="mt-10 flex flex-wrap gap-3">
             <ActionLink href={copy.back.to} size="lg" arrow>

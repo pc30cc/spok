@@ -7,9 +7,9 @@ import { JsonLd } from "../../shared/JsonLd";
 import { useGatedCatalog } from "../../shared/nav";
 import { Reveal } from "../../shared/Reveal";
 import { catalogIndexJsonLd, withOverride } from "../../shared/structured";
-import { CatalogCard } from "../catalog";
+import { CatalogCard, catalogGridClass } from "../catalog";
 import { THREAD_COPY } from "../copy";
-import { chipClass } from "../classes";
+import { chipClass, cx } from "../classes";
 import { useGatedList } from "../labels";
 import {
   ActionLink,
@@ -53,7 +53,7 @@ export function CatalogIndexPage({
         titleSize={c.title.join(" ").length > 32 ? "md" : "lg"}
       >
         {gated.length > 1 && (
-          <nav aria-label={THREAD_COPY.catalog.jump} className="mt-10 sm:mt-12">
+          <nav aria-label={THREAD_COPY.catalog.jump} className="mt-10 sm:mt-12 compact:mt-7">
             <ul className="flex flex-wrap gap-2">
               {gated.map((category, index) => (
                 <li key={category.id}>
@@ -73,7 +73,7 @@ export function CatalogIndexPage({
         )}
       </PageOpener>
 
-      <div className="bg-rpk-paper py-14 sm:py-16 lg:py-20">
+      <div className="bg-rpk-paper py-14 sm:py-16 lg:py-20 compact:py-11 compact:sm:py-12 compact:lg:py-14">
         <Container>
           {total === 0 ? (
             <div className="py-6 sm:py-10">
@@ -87,7 +87,7 @@ export function CatalogIndexPage({
               />
             </div>
           ) : (
-            <div className="space-y-16 sm:space-y-20">
+            <div className="space-y-16 sm:space-y-20 compact:space-y-11 compact:sm:space-y-12">
               {gated.map((category, index) => {
                 const headingId = `cat-${category.id}-title`;
                 return (
@@ -107,7 +107,7 @@ export function CatalogIndexPage({
                         </span>
                         <h2
                           id={headingId}
-                          className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-rpk-ink sm:text-[30px]"
+                          className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-rpk-ink compact:max-[359px]:text-[22px] sm:text-[30px]"
                         >
                           {category.title}
                         </h2>
@@ -116,7 +116,9 @@ export function CatalogIndexPage({
                         {THREAD_COPY.catalog.count(category.items.length, kind)}
                       </Badge>
                     </div>
-                    <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                    <ul
+                      className={cx("mt-8 compact:mt-6", catalogGridClass(category.items.length))}
+                    >
                       {category.items.map((item, itemIndex) => (
                         <Reveal as="li" key={item.id} delay={(itemIndex % 3) * 90}>
                           <CatalogCard
@@ -136,9 +138,12 @@ export function CatalogIndexPage({
         </Container>
       </div>
 
-      <section aria-labelledby={bandId} className="bg-white py-16 sm:py-20 lg:py-24">
+      <section
+        aria-labelledby={bandId}
+        className="bg-white py-16 sm:py-20 lg:py-24 compact:py-11 compact:sm:py-12 compact:lg:py-14"
+      >
         <Container>
-          <div className="relative overflow-hidden rounded-[36px] rounded-ee-[10px] bg-rpk-ink px-6 py-12 text-white sm:rounded-[44px] sm:rounded-ee-[12px] sm:px-12 sm:py-16 lg:px-16">
+          <div className="relative overflow-hidden rounded-[36px] rounded-ee-[10px] bg-rpk-ink px-6 py-12 text-white sm:rounded-[44px] sm:rounded-ee-[12px] sm:px-12 sm:py-16 lg:px-16 compact:py-10 compact:sm:py-11 compact:lg:px-14">
             <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-[36rem]">
                 <h2
