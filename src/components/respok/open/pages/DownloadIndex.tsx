@@ -1,9 +1,14 @@
 import { useCallback } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import type { AppDto } from "@/lib/apps.functions";
 import { useContent, type ContentFlags } from "../../content";
-import { getDownloadContent } from "../../content/download";
+import {
+  getDownloadContent,
+  WORDPRESS_PLUGIN_ANCHOR,
+  WORDPRESS_PLUGIN_URL,
+} from "../../content/download";
+import { WordPressGlyph } from "../../shared/WordPressGlyph";
 import { PLATFORM_EN, sortApps } from "../../shared/apps";
 import { useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
@@ -12,7 +17,16 @@ import { downloadIndexJsonLd, withOverride } from "../../shared/structured";
 import type { DownloadIndexPageData } from "../../types";
 import { EmptyState } from "../blocks";
 import { OPEN_COPY } from "../copy";
-import { Card, ChapterHero, Container, Dot, Eyebrow, IconTile, SectionHeader } from "../ui";
+import {
+  ActionLink,
+  Card,
+  ChapterHero,
+  Container,
+  Dot,
+  Eyebrow,
+  IconTile,
+  SectionHeader,
+} from "../ui";
 import { PlatformTile, StoreBadge } from "../widget";
 import { cx, pad } from "../tokens";
 import { BALANCED_GRID, balancedSpans } from "../../shared/grid";
@@ -137,7 +151,53 @@ export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndex
         </Container>
       </section>
 
-      {/* 03 · Perks, as an Ink chapter. */}
+      {/* 03 · The WordPress plugin. */}
+      <section
+        id={WORDPRESS_PLUGIN_ANCHOR}
+        aria-labelledby="wordpress-title"
+        className="scroll-mt-20 bg-white"
+      >
+        <Container className="grid gap-10 py-20 sm:py-28 lg:grid-cols-2 lg:items-center lg:gap-16 compact:gap-8 compact:py-14 compact:sm:py-20">
+          <div>
+            <SectionHeader
+              index="03"
+              eyebrow={c.wordpress.eyebrow}
+              title={c.wordpress.title}
+              id="wordpress-title"
+            />
+            <p className="mt-5 text-[17px] leading-[1.6] text-pretty text-rpk-slate">
+              {c.wordpress.lede}
+            </p>
+            <ActionLink
+              to={WORDPRESS_PLUGIN_URL}
+              size="lg"
+              icon={Download}
+              className="mt-7 w-full sm:w-auto"
+            >
+              {c.wordpress.cta}
+            </ActionLink>
+            <p className="mt-3 text-[14px] text-rpk-slate">{c.wordpress.requires}</p>
+          </div>
+          <Card tone="paper" className="p-6 sm:p-8">
+            <WordPressGlyph className="size-10 text-[#21759B]" />
+            <ol className="mt-7 space-y-5">
+              {c.wordpress.steps.map((step, i) => (
+                <li key={step} className="flex gap-4">
+                  <span
+                    className="pt-1 font-rpk-mono text-[13px] text-rpk-slate"
+                    aria-hidden="true"
+                  >
+                    {pad(i + 1)}
+                  </span>
+                  <span className="text-[16px] leading-[1.6] text-pretty text-rpk-ink">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </Container>
+      </section>
+
+      {/* 04 · Perks, as an Ink chapter. */}
       <section
         aria-labelledby="perks-title"
         className="relative isolate overflow-hidden bg-rpk-ink text-white"
@@ -145,7 +205,7 @@ export function DownloadIndexPage({ apps, settings, seoOverride }: DownloadIndex
         <Container className="py-20 sm:py-28 compact:py-14 compact:sm:py-20">
           <SectionHeader
             surface="ink"
-            index="03"
+            index="04"
             eyebrow={OPEN_COPY.download.perks}
             title={OPEN_COPY.download.perksTitle}
             id="perks-title"

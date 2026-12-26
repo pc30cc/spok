@@ -2,7 +2,12 @@ import { useCallback, useId } from "react";
 import type { AppPlatform } from "@/lib/apps.functions";
 import type { DownloadIndexPageData } from "../../types";
 import { useContent, type ContentFlags } from "../../content";
-import { getDownloadContent } from "../../content/download";
+import {
+  getDownloadContent,
+  WORDPRESS_PLUGIN_ANCHOR,
+  WORDPRESS_PLUGIN_URL,
+} from "../../content/download";
+import { WordPressGlyph } from "../../shared/WordPressGlyph";
 import { PLATFORM_EN, sortApps } from "../../shared/apps";
 import { useCompactLayout, useRespok } from "../../shared/context";
 import { JsonLd } from "../../shared/JsonLd";
@@ -14,6 +19,7 @@ import { cx } from "../classes";
 import { AppIllustration } from "../illustration";
 import { useEnglishText } from "../labels";
 import {
+  ActionLink,
   AnswerCard,
   AnswerPill,
   Container,
@@ -39,6 +45,7 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
   const c = useContent(build);
   const appsId = useId();
   const perksId = useId();
+  const wordpressId = useId();
   const first = sorted[0];
 
   const jsonLd = downloadIndexJsonLd(
@@ -136,7 +143,46 @@ export function DownloadIndexPage({ settings, seoOverride, apps }: DownloadIndex
         </Container>
       </Section>
 
-      <Section tone="white" labelledBy={perksId}>
+      <Section id={WORDPRESS_PLUGIN_ANCHOR} tone="white" labelledBy={wordpressId}>
+        <Container>
+          <div className="grid gap-10 compact:gap-7 lg:grid-cols-2 lg:items-center lg:gap-16">
+            <div>
+              <SectionHeader
+                id={wordpressId}
+                question={c.wordpress.question}
+                title={c.wordpress.title}
+                lede={c.wordpress.lede}
+              />
+              <ActionLink href={WORDPRESS_PLUGIN_URL} size="lg" className="mt-7 w-full sm:w-auto">
+                <WordPressGlyph className="size-5 shrink-0" />
+                {c.wordpress.cta}
+              </ActionLink>
+              <p className="mt-3 text-[14px] text-rpk-slate">{c.wordpress.requires}</p>
+            </div>
+            <Reveal effect="from-right">
+              <AnswerCard tone="paper" className="p-6 sm:p-8">
+                <ol className="space-y-5">
+                  {c.wordpress.steps.map((step, index) => (
+                    <li key={step} className="flex gap-4">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full rounded-bl-[4px] bg-rpk-ink font-rpk-mono text-[13px] text-white"
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="pt-0.5 text-[16px] leading-[1.6] text-pretty text-rpk-ink">
+                        {step}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </AnswerCard>
+            </Reveal>
+          </div>
+        </Container>
+      </Section>
+
+      <Section tone="paper" labelledBy={perksId}>
         <Container>
           <Reveal effect="from-left">
             <QuestionPill as="h2" size="lg">

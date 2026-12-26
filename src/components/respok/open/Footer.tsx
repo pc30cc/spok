@@ -84,6 +84,7 @@ export function OpenFooter() {
                     <li key={link.label}>
                       <Link
                         to={link.to}
+                        {...(link.hash ? { hash: link.hash } : {})}
                         className="group/f flex min-h-11 items-center gap-2 rounded-[6px] text-[15px] text-white/75 transition-colors hover:text-white"
                       >
                         <Dot

@@ -1699,3 +1699,18 @@ describe("monthly AI credit (Persian page)", () => {
     expect(container.textContent).not.toContain("اعتبار هوش مصنوعی");
   });
 });
+
+describe("the WordPress plugin on the English download page", () => {
+  const download = routes.find((entry) => entry[0] === "/download")!;
+  for (const template of ["open", "thread"] as const) {
+    it(`offers RESPOK's zip and is linked from the footer (${template})`, () => {
+      const { container } = renderRoute(download, "en", template);
+      const section = container.querySelector("#wordpress")!;
+      expect(section.querySelector('a[href$=".zip"]')?.getAttribute("href")).toBe(
+        "https://app.respok.app/downloads/respok-live-chat.zip",
+      );
+      expect(section.querySelectorAll("ol > li")).toHaveLength(3);
+      expect(container.querySelector("footer")?.textContent).toContain("WordPress plugin");
+    });
+  }
+});

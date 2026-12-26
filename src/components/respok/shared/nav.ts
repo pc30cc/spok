@@ -90,6 +90,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLinkItem[] }[] = [
       { label: "Solutions", to: "/solutions" },
       { label: "Pricing", to: "/pricing" },
       { label: "Download apps", to: "/download" },
+      { label: "WordPress plugin", to: "/download", hash: "wordpress" },
     ],
   },
   {

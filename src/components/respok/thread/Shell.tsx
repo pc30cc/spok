@@ -765,6 +765,7 @@ function Footer() {
                     <li key={link.label}>
                       <Link
                         to={link.to}
+                        {...(link.hash ? { hash: link.hash } : {})}
                         className="inline-flex min-h-10 items-center rounded-md text-[15px] font-medium text-white/80 transition-colors hover:text-white"
                       >
                         {link.label}

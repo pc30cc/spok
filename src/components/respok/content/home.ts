@@ -15,7 +15,14 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { siGmail, siInstagram, siTelegram, siWhatsapp, siWoocommerce } from "simple-icons";
+import {
+  siGmail,
+  siInstagram,
+  siTelegram,
+  siWhatsapp,
+  siWoocommerce,
+  siWordpress,
+} from "simple-icons";
 import {
   gate,
   joinEn,
@@ -27,7 +34,7 @@ import {
 
 /*
  * Every claim below was checked against the app's source code (kindred-core-build).
- * Not offered, so never mentioned: callback requests (in no plan), screen sharing, Shopify/PrestaShop/plain WordPress,
+ * Not offered, so never mentioned: callback requests (in no plan), screen sharing, Shopify/PrestaShop,
  * Slack, email campaigns, sales pipeline, public REST API/webhooks, SSO/2FA, audit logs,
  * white label, AI summaries, response-time reports, report export, a 7-day full trial.
  */
@@ -65,6 +72,7 @@ const CHANNELS: ChannelCopy[] = [
   { name: "WhatsApp", hex: "25D366", path: siWhatsapp.path, kind: "inbox" },
   { name: "Instagram", hex: "FF0069", path: siInstagram.path, kind: "inbox" },
   { name: "Gmail", hex: "EA4335", path: siGmail.path, kind: "email" },
+  { name: "WordPress", hex: "21759B", path: siWordpress.path, kind: "store" },
   { name: "WooCommerce", hex: "96588A", path: siWoocommerce.path, kind: "store" },
   {
     name: "OpenCart",
@@ -110,7 +118,7 @@ export function getHomeContent(flags: ContentFlags) {
       primaryCta: "Start free",
       secondaryCta: "See features & pricing",
       appsCta: "Download the apps",
-      note: "One snippet of code · connectors for WooCommerce, OpenCart and WHMCS",
+      note: "One snippet of code · plugins for WordPress, WooCommerce, OpenCart and WHMCS",
       chat: {
         agent: `${brand} support`,
         status: "We usually reply in a few minutes",
@@ -135,7 +143,7 @@ export function getHomeContent(flags: ContentFlags) {
       groups: {
         inbox: "Messaging channels",
         email: "Email inbox",
-        store: "Store connectors",
+        store: "Website & store plugins",
       },
       /** The pages about the groups; the Gmail inbox has none. */
       links: {
@@ -308,7 +316,7 @@ export function getHomeContent(flags: ContentFlags) {
             icon: Plug,
             title: "Channels & connectors",
             href: "/products/multichannel",
-            body: "Telegram, WhatsApp and Instagram in the inbox. WooCommerce, OpenCart and WHMCS connectors, and a JavaScript API for the widget.",
+            body: "Telegram, WhatsApp and Instagram in the inbox. A WordPress plugin, WooCommerce, OpenCart and WHMCS connectors, and a JavaScript API for the widget.",
           },
           {
             icon: BarChart3,
@@ -337,7 +345,7 @@ export function getHomeContent(flags: ContentFlags) {
         },
         {
           title: "Add it to your website",
-          body: "Paste it before the closing body tag, or install a store connector.",
+          body: "Paste it before the closing body tag, or install the WordPress plugin or a store connector.",
           time: "00:30",
         },
         {
@@ -445,7 +453,7 @@ export function getHomeContent(flags: ContentFlags) {
           },
           {
             q: "How do I install it?",
-            a: "Paste a short code snippet before your site's closing body tag. If you run WooCommerce, OpenCart or WHMCS, install the connector instead and the widget is added for you.",
+            a: "Paste a short code snippet before your site's closing body tag. On WordPress, install our plugin and connect it with your Workspace ID. If you run WooCommerce, OpenCart or WHMCS, install the connector instead and the widget is added for you.",
           },
           {
             q: "How do voice and video calls work?",

@@ -2,6 +2,15 @@ import { Bell, Lock, RefreshCw, Zap } from "lucide-react";
 import type { AppPlatform } from "@/lib/apps.functions";
 import { joinEn, type ContentFlags, type FeatureCopy } from ".";
 
+/**
+ * The WordPress plugin's zip. The dashboard builds and serves it, and this address
+ * always holds the latest version.
+ */
+export const WORDPRESS_PLUGIN_URL = "https://app.respok.app/downloads/respok-live-chat.zip";
+
+/** The plugin's section on the download page: /download#wordpress. */
+export const WORDPRESS_PLUGIN_ANCHOR = "wordpress";
+
 /** Platform names in display order, e.g. "iPhone, Android and Windows". */
 export function platformList(platforms: AppPlatform[]): string {
   const order: AppPlatform[] = ["ios", "android", "mac", "windows"];
@@ -52,6 +61,19 @@ export function getDownloadContent(
         body: "Start a conversation on your phone and finish it on your desktop.",
       },
     ] satisfies FeatureCopy[],
+    wordpress: {
+      question: "Is there a WordPress plugin?",
+      eyebrow: "Plugin",
+      title: `${brand} plugin for WordPress`,
+      lede: "Add the chat widget to your WordPress site without code, and choose which pages show it.",
+      cta: "Download the plugin",
+      requires: "WordPress 6.0 and PHP 7.4 or later",
+      steps: [
+        "Download the zip file, then install and activate it in WordPress under Plugins → Add New → Upload Plugin.",
+        `In your ${brand} dashboard, copy your Workspace ID from beside the widget code (Widget → Install).`,
+        "Paste the ID on the plugin's page and press Connect. The chat appears on your site.",
+      ],
+    },
     app: {
       back: "Download apps",
       version: "Version",
