@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { fetchSettings } from "@/lib/settings.functions";
 import { listPublishedPosts, listTags } from "@/lib/blog.functions";
 import { getPublicCatalog } from "@/lib/catalog.functions";
+import { getPublicApps } from "@/lib/apps.functions";
+import { looksLikeRobotsTxt } from "@/lib/seo-meta";
+import { isLeftOutOfSitemap } from "@/lib/sitemap-filter";
 
 const staticPaths = [
   "/",
@@ -39,6 +42,18 @@ function toLastmod(iso: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
+/** Paths an admin marked noindex in SEO pages. */
+async function noindexPaths(): Promise<string[]> {
+  try {
+    const { db } = await import("@/lib/db.server");
+    const { data } = await db.from("seo_pages").select("*");
+    return (data ?? []).filter((row) => /noindex/i.test(row.robots ?? "")).map((row) => row.path);
+  } catch (error) {
+    console.error("sitemap: SEO pages could not be read:", error);
+    return [];
+  }
+}
+
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
@@ -51,10 +66,15 @@ export const Route = createFileRoute("/sitemap.xml")({
           getPublicCatalog({ data: { type: "solution" } }),
         ]);
         const base = (settings.brand.siteUrl || "").replace(/\/$/, "");
+        const english = settings.localization?.language === "en";
+        const [apps, noindex] = english
+          ? await Promise.all([getPublicApps().catch(() => []), noindexPaths()])
+          : [[], []];
         const urls: SitemapUrl[] = [
           ...staticPaths.map((p): SitemapUrl => ({ loc: `${base}${p}` })),
           // صفحه بازپرداخت فقط در سایت انگلیسی وجود دارد
-          ...(settings.localization?.language === "en" ? [{ loc: `${base}/refund` }] : []),
+          ...(english ? [{ loc: `${base}/refund` }, { loc: `${base}/help` }] : []),
+          ...apps.map((app): SitemapUrl => ({ loc: `${base}/download/${app.slug}` })),
           ...posts.map((p): SitemapUrl => ({
             loc: `${base}/blog/${p.slug}`,
             lastmod: toLastmod(p.updatedAt),
@@ -79,7 +99,16 @@ export const Route = createFileRoute("/sitemap.xml")({
               lastmod: toLastmod(s.updatedAt),
             })),
         ];
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+        const listed = english
+          ? urls.filter(
+              (u) =>
+                !isLeftOutOfSitemap(u.loc.slice(base.length), {
+                  noindex,
+                  robotsTxt: looksLikeRobotsTxt(settings.seo.robots) ? settings.seo.robots : "",
+                }),
+            )
+          : urls;
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${listed
           .map(
             (u) =>
               `  <url><loc>${escapeXml(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`,

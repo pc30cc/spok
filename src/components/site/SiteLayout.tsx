@@ -1,4 +1,4 @@
-import { localizeStructuredData } from "@/lib/site-i18n";
+import { getSiteLanguage, localizeStructuredData } from "@/lib/site-i18n";
 import type { ReactNode } from "react";
 import { AdsMeasurementConsent } from "../AdsMeasurementConsent";
 import { SiteHeader } from "./SiteHeader";
@@ -6,6 +6,8 @@ import { SiteFooter } from "./SiteFooter";
 import { ChatWidget } from "./ChatWidget";
 import { CallCenterWidget } from "./CallCenterWidget";
 import {
+  getEnglishTemplate,
+  getEnglishTemplateFamily,
   getPublicTagline,
   isEnglishChrome,
   type SiteSettings,
@@ -51,7 +53,30 @@ export function buildSiteJsonLd(settings: SiteSettings): unknown[] {
     url: settings.brand.siteUrl || undefined,
   };
 
+  if (getSiteLanguage(settings) === "en") {
+    organization = englishOrganization(settings, organization);
+    // Second-choice site name for Google, which asks for the domain when a name is new.
+    const host = settings.brand.siteUrl?.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    return [organization, host ? { ...website, alternateName: host } : website];
+  }
+
   return [organization, website];
+}
+
+/**
+ * English site: Google reads a logo only from a crawlable image address, so an inline
+ * (data:) or missing one is replaced by the template's own icon; an empty sameAs is dropped.
+ */
+function englishOrganization(settings: SiteSettings, organization: unknown): unknown {
+  if (!organization || typeof organization !== "object" || Array.isArray(organization))
+    return organization;
+  const { sameAs, ...rest } = organization as Record<string, unknown>;
+  const base = (settings.brand.siteUrl || "").replace(/\/$/, "");
+  const crawlable = typeof rest["logo"] === "string" && !/^\s*(data:|$)/i.test(rest["logo"]);
+  if (!crawlable && (!rest["logo"] || typeof rest["logo"] === "string") && base)
+    rest["logo"] =
+      `${base}/respok/${getEnglishTemplateFamily(getEnglishTemplate(settings))}/apple-touch-icon.png`;
+  return Array.isArray(sameAs) && sameAs.length === 0 ? rest : { ...rest, ...(sameAs ? { sameAs } : {}) };
 }
 
 export function SiteLayout({

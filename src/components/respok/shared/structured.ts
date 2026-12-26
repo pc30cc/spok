@@ -47,6 +47,15 @@ export function homeJsonLd(
       operatingSystem: "Web",
       description,
       url: abs(settings, "/"),
+      // The free plan only; every plan with its price is on /pricing. No rating: there are
+      // no public reviews yet, and an invented one breaks Google's rules.
+      offers: {
+        "@type": "Offer",
+        name: "Free plan",
+        price: "0",
+        priceCurrency: "USD",
+        url: abs(settings, "/pricing"),
+      },
     },
     {
       "@context": "https://schema.org",
